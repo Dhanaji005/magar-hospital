@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
+  Loader2,
   Mic,
   MicOff,
   Plus,
@@ -9,22 +10,31 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  formatCleanMedicalSummary,
   matchMedicinesFromSpeech,
   parsePrescriptionSpeech,
 } from '../utils/speechParser';
+import { supabase } from '../lib/supabase';
 
 export default function SpeechInputPanel({
   medicines,
   onSelectMatchedMedicine,
   onApplyParsedFields,
+  onClearVoiceFields,
 }) {
   const SpeechRecognition =
     typeof window !== 'undefined'
       ? window.SpeechRecognition || window.webkitSpeechRecognition
       : null;
 
-  const isSupported = Boolean(SpeechRecognition);
+  const hasMediaRecorder =
+    typeof window !== 'undefined' &&
+    Boolean(navigator?.mediaDevices?.getUserMedia) &&
+    Boolean(window.MediaRecorder);
+
   const recognitionRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
   const onSelectRef = useRef(onSelectMatchedMedicine);
   const onApplyRef = useRef(onApplyParsedFields);
 
@@ -33,20 +43,16 @@ export default function SpeechInputPanel({
     onApplyRef.current = onApplyParsedFields;
   }, [onSelectMatchedMedicine, onApplyParsedFields]);
 
+  // 'groq' (Server-side Groq Whisper via Supabase Edge Function) | 'browser' (Web Speech API)
+  const [engine, setEngine] = useState(hasMediaRecorder ? 'groq' : 'browser');
+  const [voiceLang, setVoiceLang] = useState('mr');
   const [isListening, setIsListening] = useState(false);
-  const [finalTranscript, setFinalTranscript] = useState('');
-  const [interimTranscript, setInterimTranscript] = useState('');
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [finalText, setFinalText] = useState('');
+  const [interimText, setInterimText] = useState('');
+  const [manualText, setManualText] = useState('');
+  const [isManualMode, setIsManualMode] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
-  const fullTranscript = useMemo(
-    () =>
-      [finalTranscript, interimTranscript]
-        .filter(Boolean)
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim(),
-    [finalTranscript, interimTranscript]
-  );
 
   useEffect(() => {
     return () => {
@@ -54,99 +60,51 @@ export default function SpeechInputPanel({
         try {
           recognitionRef.current.stop();
         } catch {
-          // Ignore stop errors on unmount
+          // Ignore stop errors
+        }
+      }
+      if (
+        mediaRecorderRef.current &&
+        mediaRecorderRef.current.state !== 'inactive'
+      ) {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors
         }
       }
     };
   }, []);
 
-  const toggleListening = () => {
-    if (!isSupported) return;
+  const rawSpeechText = useMemo(
+    () =>
+      [finalText, interimText]
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    [finalText, interimText]
+  );
 
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-      setInterimTranscript('');
-      return;
-    }
+  const activeInputText = isManualMode ? manualText : rawSpeechText;
 
-    setErrorMsg('');
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-IN';
-    recognition.continuous = true;
-    recognition.interimResults = true;
-
-    recognition.onresult = (event) => {
-      let newlyFinal = '';
-      let currentInterim = '';
-
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const piece = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          newlyFinal += piece + ' ';
-        } else {
-          currentInterim += piece + ' ';
-        }
-      }
-
-      if (newlyFinal.trim()) {
-        setFinalTranscript((prev) =>
-          [prev, newlyFinal.trim()].filter(Boolean).join(' ').trim()
-        );
-      }
-      setInterimTranscript(currentInterim.trim());
-    };
-
-    recognition.onerror = (event) => {
-      if (event.error === 'no-speech') {
-        setErrorMsg('No speech detected. Try speaking closer to the mic.');
-      } else if (event.error === 'not-allowed') {
-        setErrorMsg('Microphone permission denied. Use manual text entry below.');
-      } else if (event.error === 'network') {
-        setErrorMsg('Speech service network error. Check internet or type manually.');
-      } else {
-        setErrorMsg(`Speech recognition error (${event.error}).`);
-      }
-      setIsListening(false);
-      setInterimTranscript('');
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-      setInterimTranscript('');
-    };
-
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-      setIsListening(true);
-    } catch {
-      setErrorMsg('Unable to start microphone. Use manual text entry.');
-      setIsListening(false);
-    }
-  };
-
-  const handleClear = () => {
-    setFinalTranscript('');
-    setInterimTranscript('');
-    setErrorMsg('');
-  };
-
-  // Match medicine names in English against the database (with phonetic tolerance)
   const matchedMedicines = useMemo(
-    () => matchMedicinesFromSpeech(fullTranscript, medicines),
-    [fullTranscript, medicines]
+    () => matchMedicinesFromSpeech(activeInputText, medicines),
+    [activeInputText, medicines]
   );
 
-  // Parse dosage, frequency, timing, duration (in Marathi) & fee
   const parsedFields = useMemo(
-    () => parsePrescriptionSpeech(fullTranscript),
-    [fullTranscript]
+    () => parsePrescriptionSpeech(activeInputText),
+    [activeInputText]
   );
 
-  // Auto-apply detected medicine & Marathi instructions to the form below
+  const cleanSummary = useMemo(
+    () => formatCleanMedicalSummary(matchedMedicines, parsedFields),
+    [matchedMedicines, parsedFields]
+  );
+
   useEffect(() => {
-    if (!fullTranscript) return;
+    if (!activeInputText) return;
     if (matchedMedicines.length > 0) {
       onSelectRef.current?.(matchedMedicines[0]);
     }
@@ -159,7 +117,217 @@ export default function SpeechInputPanel({
     ) {
       onApplyRef.current?.(parsedFields);
     }
-  }, [fullTranscript, matchedMedicines, parsedFields]);
+  }, [activeInputText, matchedMedicines, parsedFields]);
+
+  // --- Groq Whisper via Supabase Edge Function ---
+  const sendAudioToGroq = async (audioBlob) => {
+    if (!supabase) {
+      setErrorMsg('Supabase is not configured.');
+      return;
+    }
+    setIsTranscribing(true);
+    setErrorMsg('');
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        setErrorMsg('Please sign in again to use Voice AI.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('audio', audioBlob, 'dictation.webm');
+      formData.append(
+        'medicineHints',
+        medicines.map((m) => m.name).join(', ')
+      );
+      formData.append('language', voiceLang);
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+      const res = await fetch(`${supabaseUrl}/functions/v1/transcribe`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          apikey: anonKey,
+        },
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 503) {
+          setErrorMsg(
+            data.error ||
+              'Groq transcribe Edge Function is not deployed yet. Switch to Browser Mic or type manually.'
+          );
+        } else {
+          setErrorMsg(data.error || 'Voice transcription failed.');
+        }
+        return;
+      }
+
+      const spoken = (data.text || '').trim();
+      if (spoken) {
+        setFinalText((prev) =>
+          [prev, spoken].filter(Boolean).join(' ').trim()
+        );
+      } else {
+        setErrorMsg('No speech detected. Speak clearly near the mic.');
+      }
+    } catch {
+      setErrorMsg(
+        'Unable to reach voice transcription service. Check internet or use Browser Mic.'
+      );
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const toggleGroqRecording = async () => {
+    if (isListening) {
+      mediaRecorderRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    setErrorMsg('');
+    setIsManualMode(false);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        if (audioBlob.size > 0) {
+          sendAudioToGroq(audioBlob);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsListening(true);
+    } catch {
+      setErrorMsg(
+        'Microphone permission denied or no mic found. Use manual text entry below.'
+      );
+      setIsListening(false);
+    }
+  };
+
+  // --- Browser Web Speech API fallback ---
+  const toggleBrowserSpeech = () => {
+    if (!SpeechRecognition) return;
+
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      setInterimText('');
+      return;
+    }
+
+    setErrorMsg('');
+    setIsManualMode(false);
+    const recognition = new SpeechRecognition();
+    recognition.lang = voiceLang === 'mr' ? 'mr-IN' : 'en-IN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
+
+    recognition.onresult = (event) => {
+      let newlyFinal = '';
+      let currentInterim = '';
+
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const res = event.results[i];
+        let bestText = res[0]?.transcript || '';
+
+        for (let a = 1; a < res.length; a += 1) {
+          const altText = res[a]?.transcript || '';
+          if (
+            matchMedicinesFromSpeech(altText, medicines).length >
+            matchMedicinesFromSpeech(bestText, medicines).length
+          ) {
+            bestText = altText;
+          }
+        }
+
+        if (res.isFinal) {
+          if (res[0]?.confidence > 0 && res[0].confidence < 0.3) continue;
+          newlyFinal += bestText + ' ';
+        } else {
+          currentInterim += bestText + ' ';
+        }
+      }
+
+      if (newlyFinal.trim()) {
+        setFinalText((prev) =>
+          [prev, newlyFinal.trim()].filter(Boolean).join(' ').trim()
+        );
+      }
+      setInterimText(currentInterim.trim());
+    };
+
+    recognition.onerror = (event) => {
+      setErrorMsg(
+        event.error === 'not-allowed'
+          ? 'Microphone permission denied. Use manual text entry below.'
+          : event.error === 'network'
+            ? 'Browser Speech unavailable here. Use Groq AI Mic or type manually.'
+            : `Speech recognition error (${event.error}).`
+      );
+      setIsListening(false);
+      setInterimText('');
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      setInterimText('');
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setErrorMsg('Unable to start microphone.');
+      setIsListening(false);
+    }
+  };
+
+  const handleToggleMic = () => {
+    if (engine === 'groq') {
+      toggleGroqRecording();
+    } else {
+      toggleBrowserSpeech();
+    }
+  };
+
+  const handleClear = () => {
+    setFinalText('');
+    setInterimText('');
+    setManualText('');
+    setIsManualMode(false);
+    setErrorMsg('');
+    onClearVoiceFields?.();
+  };
+
+  const micUnavailable =
+    (engine === 'groq' && !hasMediaRecorder) ||
+    (engine === 'browser' && !SpeechRecognition);
 
   const hasParsedFields = Boolean(
     parsedFields.dosage ||
@@ -172,26 +340,95 @@ export default function SpeechInputPanel({
   return (
     <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Sparkles className="h-4 w-4 text-blue-600" aria-hidden="true" />
             Voice Dictation
           </h3>
 
-          <span className="inline-flex items-center rounded-lg border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700">
-            English Voice Mode (Tablet: English • Instructions: मराठी)
-          </span>
+          {/* Engine Selector */}
+          <div
+            role="group"
+            aria-label="Voice engine"
+            className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+          >
+            <button
+              type="button"
+              disabled={isListening || isTranscribing}
+              onClick={() => setEngine('groq')}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                engine === 'groq'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              Groq AI (Accurate)
+            </button>
+            <button
+              type="button"
+              disabled={isListening || isTranscribing}
+              onClick={() => setEngine('browser')}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                engine === 'browser'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              Browser Mic
+            </button>
+          </div>
+
+          {/* Language Selector */}
+          <div
+            role="group"
+            aria-label="Voice language"
+            className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5"
+          >
+            <button
+              type="button"
+              disabled={isListening || isTranscribing}
+              onClick={() => setVoiceLang('mr')}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                voiceLang === 'mr'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              मराठी + English
+            </button>
+            <button
+              type="button"
+              disabled={isListening || isTranscribing}
+              onClick={() => setVoiceLang('en')}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                voiceLang === 'en'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              English
+            </button>
+          </div>
 
           {isListening && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
               <span className="h-2 w-2 rounded-full bg-red-600" />
-              Listening... Speak now
+              {engine === 'groq'
+                ? 'Recording... Click Stop when done'
+                : 'Listening... Speak now'}
+            </span>
+          )}
+
+          {isTranscribing && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              Transcribing...
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          {fullTranscript && (
+          {activeInputText && (
             <button
               type="button"
               onClick={handleClear}
@@ -204,10 +441,10 @@ export default function SpeechInputPanel({
 
           <button
             type="button"
-            onClick={toggleListening}
-            disabled={!isSupported}
+            onClick={handleToggleMic}
+            disabled={micUnavailable || isTranscribing}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-              !isSupported
+              micUnavailable || isTranscribing
                 ? 'cursor-not-allowed bg-slate-200 text-slate-500'
                 : isListening
                   ? 'bg-red-600 text-white hover:bg-red-700'
@@ -217,7 +454,7 @@ export default function SpeechInputPanel({
             {isListening ? (
               <>
                 <MicOff className="h-4 w-4" aria-hidden="true" />
-                Stop Dictation
+                {engine === 'groq' ? 'Stop & Transcribe' : 'Stop Dictation'}
               </>
             ) : (
               <>
@@ -229,15 +466,15 @@ export default function SpeechInputPanel({
         </div>
       </div>
 
-      {!isSupported && (
+      {medicines.length === 0 && (
         <div
           role="status"
           className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            Speech recognition is unavailable in this browser. Use manual entry
-            below.
+            Medicine Management is currently empty — add medicines first so voice
+            dictation can match tablet names.
           </span>
         </div>
       )}
@@ -257,22 +494,22 @@ export default function SpeechInputPanel({
           htmlFor="dictation-text"
           className="mb-1 block text-xs font-medium text-slate-700"
         >
-          Dictated / Manual Text
+          Captured Prescription (Medicine: English • Instructions: मराठी)
         </label>
         <textarea
           id="dictation-text"
           rows={2}
-          value={fullTranscript}
+          value={isManualMode ? manualText : cleanSummary}
           onChange={(e) => {
-            setFinalTranscript(e.target.value);
-            setInterimTranscript('');
+            setIsManualMode(true);
+            setManualText(e.target.value);
           }}
-          placeholder="e.g. Paracetamol 1 goli subah shaam khane ke baad 5 din..."
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
+          placeholder="उदा. Paracetamol १ गोळी सकाळ-संध्याकाळ जेवणानंतर ५ दिवस फी १००..."
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400"
         />
       </div>
 
-      {fullTranscript && (
+      {activeInputText && (
         <div className="mt-3 space-y-2.5">
           {matchedMedicines.length > 0 && (
             <div>

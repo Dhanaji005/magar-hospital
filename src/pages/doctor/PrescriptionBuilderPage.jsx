@@ -15,10 +15,10 @@ import PrescriptionPreviewModal from '../../components/PrescriptionPreviewModal'
 
 const getDefaultMedItem = () => ({
   medicineName: '',
-  dosage: '१ गोळी',
-  frequency: 'सकाळ-संध्याकाळ (1-0-1)',
-  timing: 'जेवणानंतर',
-  duration: '५ दिवस',
+  dosage: '',
+  frequency: '',
+  timing: '',
+  duration: '',
 });
 
 export default function PrescriptionBuilderPage() {
@@ -54,7 +54,7 @@ export default function PrescriptionBuilderPage() {
 
   const [rxMedicines, setRxMedicines] = useState([]);
   const [investigation, setInvestigation] = useState('');
-  const [consultationFees, setConsultationFees] = useState('500');
+  const [consultationFees, setConsultationFees] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [printingRx, setPrintingRx] = useState(null);
   const [confirmedRx, setConfirmedRx] = useState(null);
@@ -402,11 +402,15 @@ export default function PrescriptionBuilderPage() {
         </div>
       </section>
 
-      {/* Voice Dictation (English Voice -> English Tablet Name + Marathi Instructions) */}
+      {/* Voice Dictation (English Tablet Name + Marathi Instructions, noise-filtered) */}
       <SpeechInputPanel
         medicines={medicines}
         onSelectMatchedMedicine={handlePickMedicine}
         onApplyParsedFields={handleApplyParsedFields}
+        onClearVoiceFields={() => {
+          setMedForm(getDefaultMedItem());
+          setMedSearch('');
+        }}
       />
 
       {/* Medicine Entry Form */}
@@ -497,6 +501,7 @@ export default function PrescriptionBuilderPage() {
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
+              <option value="">-- Select Dosage --</option>
               {!dosageOptions.includes(medForm.dosage) && medForm.dosage && (
                 <option value={medForm.dosage}>{medForm.dosage}</option>
               )}
@@ -524,6 +529,7 @@ export default function PrescriptionBuilderPage() {
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
+              <option value="">-- Select Frequency --</option>
               {!frequencyOptions.includes(medForm.frequency) &&
                 medForm.frequency && (
                   <option value={medForm.frequency}>{medForm.frequency}</option>
@@ -545,12 +551,14 @@ export default function PrescriptionBuilderPage() {
             </label>
             <select
               id="rx-timing"
+              required
               value={medForm.timing}
               onChange={(e) =>
                 setMedForm({ ...medForm, timing: e.target.value })
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
+              <option value="">-- Select Timing --</option>
               {timingOptions.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
@@ -575,6 +583,7 @@ export default function PrescriptionBuilderPage() {
               }
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
+              <option value="">-- Select Duration --</option>
               {!durationOptions.includes(medForm.duration) &&
                 medForm.duration && (
                   <option value={medForm.duration}>{medForm.duration}</option>
@@ -709,6 +718,7 @@ export default function PrescriptionBuilderPage() {
               required
               value={consultationFees}
               onChange={(e) => setConsultationFees(e.target.value)}
+              placeholder="e.g. 100"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>

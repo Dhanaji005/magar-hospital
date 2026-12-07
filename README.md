@@ -51,3 +51,22 @@ npm run preview  # Preview dist/ locally
 2. **Build Production Bundle:** Run `npm run build` locally (with `.env` configured).
 3. **Upload `dist/` Contents:** Upload everything inside `dist/` (including `.htaccess` and `_redirects`) into the domain's web root (e.g., `public_html/`).
 4. **Nginx Hosting (if applicable):** Add `try_files $uri $uri/ /index.html;` inside your `location /` block so React Router routes work on refresh.
+
+---
+
+## 4. Secure Voice AI (Groq Whisper via Supabase Edge Function)
+
+To keep your `GROQ_API_KEY` completely hidden from the browser, voice transcription runs through `supabase/functions/transcribe/index.ts` (authenticated doctor-only):
+
+```bash
+npx supabase login
+npx supabase link --project-ref <YOUR_PROJECT_REF>
+npx supabase secrets set GROQ_API_KEY=<YOUR_GROQ_API_KEY>
+npx supabase functions deploy transcribe
+```
+
+
+1. **Archive/Stop Old Software:** Back up the client's old software files and database on their hosting control panel (e.g., cPanel File Manager) before removing or moving them out of `public_html/`.
+2. **Build Production Bundle:** Run `npm run build` locally (with `.env` configured).
+3. **Upload `dist/` Contents:** Upload everything inside `dist/` (including `.htaccess` and `_redirects`) into the domain's web root (e.g., `public_html/`).
+4. **Nginx Hosting (if applicable):** Add `try_files $uri $uri/ /index.html;` inside your `location /` block so React Router routes work on refresh.
