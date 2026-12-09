@@ -32,6 +32,8 @@ const NUMBER_WORDS = {
   paanch: 5,
   pach: 5,
   saat: 7,
+  aath: 8,
+  nau: 9,
   das: 10,
   एक: 1,
   दोन: 2,
@@ -68,7 +70,7 @@ export function toMarathiDigits(numStr) {
   return String(numStr).replace(/\d/g, (d) => MARATHI_DIGITS[Number(d)] || d);
 }
 
-const DOSAGE_WORDS = {
+const DOSAGE_WORDS_MR = {
   1: '१ गोळी',
   2: '२ गोळ्या',
   3: '३ गोळ्या',
@@ -81,7 +83,19 @@ const DOSAGE_WORDS = {
   10: '१० गोळ्या',
 };
 
-// Common Marathi Devanagari medicine names -> English database name
+const DOSAGE_WORDS_EN = {
+  1: '1 Tablet',
+  2: '2 Tablets',
+  3: '3 Tablets',
+  4: '4 Tablets',
+  5: '5 Tablets',
+  6: '6 Tablets',
+  7: '7 Tablets',
+  8: '8 Tablets',
+  9: '9 Tablets',
+  10: '10 Tablets',
+};
+
 const MARATHI_MEDICINE_ALIASES = {
   पॅरासिटामॉल: 'paracetamol',
   पॅरासिटेमॉल: 'paracetamol',
@@ -92,7 +106,6 @@ const MARATHI_MEDICINE_ALIASES = {
   अझिथ्रोमायसिन: 'azithromycin',
   पॅन्टोप्राझोल: 'pantoprazole',
   पँटोप्राझोल: 'pantoprazole',
-  पॅन: 'pantoprazole',
   सेटिरिझिन: 'cetirizine',
   सिटिझिन: 'cetirizine',
   मेटफॉर्मिन: 'metformin',
@@ -109,13 +122,13 @@ export function normalizeDigits(text) {
 }
 
 /**
- * Parses spoken/manual text (Marathi, English, or Hinglish) into
- * Marathi prescription instructions + numeric consultation fee.
- * Only sets fields that were explicitly spoken.
+ * Parses spoken/manual text into either Marathi ('mr') or English ('en')
+ * prescription instructions + numeric consultation fee.
  */
-export function parsePrescriptionSpeech(rawText) {
+export function parsePrescriptionSpeech(rawText, langMode = 'mr') {
   const text = normalizeDigits(rawText || '').trim();
   const lower = text.toLowerCase();
+  const isEn = langMode === 'en';
 
   const result = {
     dosage: '',
@@ -127,22 +140,25 @@ export function parsePrescriptionSpeech(rawText) {
 
   if (!text) return result;
 
-  // 1. Timing -> Marathi
+  // 1. Timing
   if (
-    text.includes('जेवणापूर्वी') ||
-    text.includes('जेवणा आधी') ||
     text.includes('उपाशीपोटी') ||
     text.includes('उपाशी पोटी') ||
+    lower.includes('empty stomach') ||
+    lower.includes('upashipoti')
+  ) {
+    result.timing = isEn ? 'Empty Stomach' : 'उपाशीपोटी';
+  } else if (
+    text.includes('जेवणापूर्वी') ||
+    text.includes('जेवणा आधी') ||
     lower.includes('before food') ||
     lower.includes('before meal') ||
-    lower.includes('empty stomach') ||
     lower.includes('khane se pehle') ||
     lower.includes('khane ke pehle') ||
     lower.includes('jevanapurvi') ||
-    lower.includes('jevan purvi') ||
-    lower.includes('upashipoti')
+    lower.includes('jevan purvi')
   ) {
-    result.timing = text.includes('उपाशी') ? 'उपाशीपोटी' : 'जेवणापूर्वी';
+    result.timing = isEn ? 'Before Food' : 'जेवणापूर्वी';
   } else if (
     text.includes('जेवणासोबत') ||
     text.includes('जेवतांना') ||
@@ -152,7 +168,7 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('khane ke saath') ||
     lower.includes('jevanasobat')
   ) {
-    result.timing = 'जेवणासोबत';
+    result.timing = isEn ? 'With Food' : 'जेवणासोबत';
   } else if (
     text.includes('जेवणानंतर') ||
     text.includes('जेवण झाल्यावर') ||
@@ -164,16 +180,16 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('jevananantar') ||
     lower.includes('jevan nantar')
   ) {
-    result.timing = 'जेवणानंतर';
+    result.timing = isEn ? 'After Food' : 'जेवणानंतर';
   } else if (
     text.includes('झोपण्यापूर्वी') ||
     lower.includes('before sleep') ||
     lower.includes('bedtime')
   ) {
-    result.timing = 'झोपण्यापूर्वी';
+    result.timing = isEn ? 'Before Sleep' : 'झोपण्यापूर्वी';
   }
 
-  // 2. Frequency -> Marathi
+  // 2. Frequency
   if (
     text.includes('तीन वेळा') ||
     text.includes('३ वेळा') ||
@@ -187,7 +203,9 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('subah dopahar shaam') ||
     lower.includes('sakal dupar sandhyakal')
   ) {
-    result.frequency = 'सकाळ-दुपार-संध्याकाळ (1-1-1)';
+    result.frequency = isEn
+      ? '1-1-1 (Thrice daily)'
+      : 'सकाळ-दुपार-संध्याकाळ (1-1-1)';
   } else if (
     text.includes('दोन वेळा') ||
     text.includes('२ वेळा') ||
@@ -204,7 +222,9 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('morning and evening') ||
     lower.includes('morning evening')
   ) {
-    result.frequency = 'सकाळ-संध्याकाळ (1-0-1)';
+    result.frequency = isEn
+      ? '1-0-1 (Twice daily)'
+      : 'सकाळ-संध्याकाळ (1-0-1)';
   } else if (
     text.includes('रात्री') ||
     text.includes('0-0-1') ||
@@ -212,14 +232,14 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('raat') ||
     lower.includes('ratri')
   ) {
-    result.frequency = 'रात्री १ वेळा (0-0-1)';
+    result.frequency = isEn ? '0-0-1 (At night)' : 'रात्री १ वेळा (0-0-1)';
   } else if (
     text.includes('दुपारी') ||
     text.includes('0-1-0') ||
     lower.includes('afternoon') ||
     lower.includes('dupari')
   ) {
-    result.frequency = 'दुपारी १ वेळा (0-1-0)';
+    result.frequency = isEn ? '0-1-0 (Afternoon)' : 'दुपारी १ वेळा (0-1-0)';
   } else if (
     text.includes('एक वेळा') ||
     text.includes('१ वेळा') ||
@@ -233,7 +253,7 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('subah') ||
     lower.includes('morning')
   ) {
-    result.frequency = 'सकाळी १ वेळा (1-0-0)';
+    result.frequency = isEn ? '1-0-0 (Once daily)' : 'सकाळी १ वेळा (1-0-0)';
   } else if (
     text.includes('गरज') ||
     lower.includes('sos') ||
@@ -241,10 +261,11 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('garaj') ||
     lower.includes('zarurat')
   ) {
-    result.frequency = 'गरज पडल्यास (SOS)';
+    result.frequency = isEn ? 'SOS (As needed)' : 'गरज पडल्यास (SOS)';
   }
 
-  // 3. Dosage -> Marathi (1 to 10 goli/golya/tablets in digits, Marathi, Hinglish, or English + half + ml/spoon)
+  // 3. Dosage
+  const dosageTable = isEn ? DOSAGE_WORDS_EN : DOSAGE_WORDS_MR;
   if (
     text.includes('अर्धी गोळी') ||
     text.includes('अर्धी') ||
@@ -254,27 +275,28 @@ export function parsePrescriptionSpeech(rawText) {
     lower.includes('aadhi goli') ||
     lower.includes('ardhi goli')
   ) {
-    result.dosage = 'अर्धी गोळी';
+    result.dosage = isEn ? '1/2 Tablet' : 'अर्धी गोळी';
   } else {
     const goliDigitMatch = text.match(
-      /(?:^|\s)(10|[1-9])\s*(?:tablets?|tabs?|goliya|golya|goli|gori|गोळ्या|गोळी|गोलीया|गोली)(?=\s|$|[.,])/i
+      /(?:^|\s)(10|[1-9])\s*(?:tablets?|tabs?|capsules?|caps?|goliya|golya|goli|gori|गोळ्या|गोळी|गोलीया|गोली)(?=\s|$|[.,])/i
     );
     if (goliDigitMatch) {
       const n = Number(goliDigitMatch[1]);
-      if (DOSAGE_WORDS[n]) result.dosage = DOSAGE_WORDS[n];
+      if (dosageTable[n]) result.dosage = dosageTable[n];
     } else {
       const wordMatch = text.match(
-        /(?:^|\s)(one|two|three|four|five|six|seven|eight|nine|ten|ek|do|don|teen|char|paanch|pach|saat|aath|nau|das|एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा)\s*(?:tablets?|tabs?|goliya|golya|goli|gori|गोळ्या|गोळी|गोलीया|गोली)(?=\s|$|[.,])/i
+        /(?:^|\s)(one|two|three|four|five|six|seven|eight|nine|ten|ek|do|don|teen|char|paanch|pach|saat|aath|nau|das|एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा)\s*(?:tablets?|tabs?|capsules?|caps?|goliya|golya|goli|gori|गोळ्या|गोळी|गोलीया|गोली)(?=\s|$|[.,])/i
       );
       if (wordMatch) {
         const w = wordMatch[1].toLowerCase();
-        const numMap = { ...NUMBER_WORDS, aath: 8, nau: 9 };
-        const n = numMap[w] ?? numMap[wordMatch[1]];
-        if (n && DOSAGE_WORDS[n]) {
-          result.dosage = DOSAGE_WORDS[n];
+        const n = NUMBER_WORDS[w] ?? NUMBER_WORDS[wordMatch[1]];
+        if (n && dosageTable[n]) {
+          result.dosage = dosageTable[n];
         }
-      } else if (/\b(?:a|ak|egg)\s*(?:tablet|tab|goli|goliya|gori)\b/i.test(lower)) {
-        result.dosage = '१ गोळी';
+      } else if (
+        /\b(?:a|ak|egg)\s*(?:tablet|tab|goli|goliya|gori)\b/i.test(lower)
+      ) {
+        result.dosage = isEn ? '1 Tablet' : '१ गोळी';
       } else if (
         text.includes('चमचा') ||
         text.includes('चमचे') ||
@@ -285,47 +307,72 @@ export function parsePrescriptionSpeech(rawText) {
         const mlMatch = text.match(/(\d+)\s*(ml|चमचा|चमचे|spoons?|chamch[ae])/i);
         if (mlMatch) {
           const unitLower = mlMatch[2].toLowerCase();
-          const unit =
-            unitLower.startsWith('spoon') || unitLower.startsWith('chamch')
-              ? 'चमचा'
-              : mlMatch[2];
-          result.dosage = `${toMarathiDigits(mlMatch[1])} ${unit}`;
+          if (isEn) {
+            const unit =
+              unitLower.startsWith('spoon') ||
+              unitLower.startsWith('chamch') ||
+              mlMatch[2] === 'चमचा' ||
+              mlMatch[2] === 'चमचे'
+                ? Number(mlMatch[1]) === 1
+                  ? 'Spoon'
+                  : 'Spoons'
+                : 'ml';
+            result.dosage = `${mlMatch[1]} ${unit}`;
+          } else {
+            const unit =
+              unitLower.startsWith('spoon') || unitLower.startsWith('chamch')
+                ? 'चमचा'
+                : mlMatch[2];
+            result.dosage = `${toMarathiDigits(mlMatch[1])} ${unit}`;
+          }
         }
       }
     }
   }
 
-  // 4. Duration -> Marathi
+  // 4. Duration
   const dayDigitMatch = text.match(
     /(\d+)\s*(दिवस|दिन|आठवडे|आठवडा|महिना|महिने|days?|din|divas|diwas|weeks?|hafte|aathavade|months?|mahine|mahina)/i
   );
   if (dayDigitMatch) {
-    const num = toMarathiDigits(dayDigitMatch[1]);
+    const rawNum = dayDigitMatch[1];
     const unit = dayDigitMatch[2].toLowerCase();
-    const marathiUnit =
+    const isWeek =
       unit.startsWith('week') ||
       unit === 'hafte' ||
       unit === 'aathavade' ||
       unit === 'आठवडे' ||
-      unit === 'आठवडा'
-        ? dayDigitMatch[1] === '1'
+      unit === 'आठवडा';
+    const isMonth =
+      unit.startsWith('month') ||
+      unit === 'mahine' ||
+      unit === 'mahina' ||
+      unit === 'महिना' ||
+      unit === 'महिने';
+
+    if (isEn) {
+      const enUnit = isWeek
+        ? rawNum === '1'
+          ? 'Week'
+          : 'Weeks'
+        : isMonth
+          ? rawNum === '1'
+            ? 'Month'
+            : 'Months'
+          : rawNum === '1'
+            ? 'Day'
+            : 'Days';
+      result.duration = `${rawNum} ${enUnit}`;
+    } else {
+      const mrUnit = isWeek
+        ? rawNum === '1'
           ? 'आठवडा'
           : 'आठवडे'
-        : unit.startsWith('month') ||
-            unit === 'mahine' ||
-            unit === 'mahina' ||
-            unit === 'महिना' ||
-            unit === 'महिने'
+        : isMonth
           ? 'महिना'
-          : unit.startsWith('day') ||
-              unit === 'din' ||
-              unit === 'divas' ||
-              unit === 'diwas' ||
-              unit === 'दिवस' ||
-              unit === 'दिन'
-            ? 'दिवस'
-            : dayDigitMatch[2];
-    result.duration = `${num} ${marathiUnit}`;
+          : 'दिवस';
+      result.duration = `${toMarathiDigits(rawNum)} ${mrUnit}`;
+    }
   } else {
     for (const [word, val] of Object.entries(NUMBER_WORDS)) {
       if (
@@ -335,13 +382,15 @@ export function parsePrescriptionSpeech(rawText) {
           lower.includes(`${word} divas`) ||
           text.includes(`${word} दिवस`))
       ) {
-        result.duration = `${toMarathiDigits(val)} दिवस`;
+        result.duration = isEn
+          ? `${val} ${val === 1 ? 'Day' : 'Days'}`
+          : `${toMarathiDigits(val)} दिवस`;
         break;
       }
     }
   }
 
-  // 5. Consultation Fees / Payment (supports Marathi words & numbers like 100, ५००, शंभर रुपये)
+  // 5. Consultation Fees
   const feeDigitMatch =
     text.match(
       /(?:फी|फिस|पेमेंट|पैसे|रुपये|fee|fees|payment|rs\.?|₹)\s*[:-]?\s*(\d{2,5})/i
@@ -357,7 +406,6 @@ export function parsePrescriptionSpeech(rawText) {
       }
     }
     if (!result.consultationFees) {
-      // Only accept common round consultation fees if spoken without "फी/रुपये"
       const standaloneFee = text.match(
         /\b(50|100|150|200|250|300|350|400|450|500|600|700|750|800|900|1000|1200|1500|2000)\b/
       );
@@ -402,10 +450,6 @@ const normalizePhonetic = (str) =>
 const consonantSkeleton = (str) =>
   normalizePhonetic(str).replace(/[aeiou]/g, '');
 
-/**
- * Matches medicine names from spoken/typed text (English or Marathi Devanagari)
- * against the medicine database, keeping returned medicine names in English.
- */
 export function matchMedicinesFromSpeech(rawText, medicines) {
   const cleaned = (rawText || '').trim().toLowerCase();
   if (!cleaned || !Array.isArray(medicines) || medicines.length === 0) {
@@ -450,7 +494,6 @@ export function matchMedicinesFromSpeech(rawText, medicines) {
       }
     }
 
-    // Match consonant skeleton (e.g. paracetamol / paracetemol / पॅरासिटामोल -> prstml)
     if (targetConsonants.length >= 4) {
       return spokenConsonants.some(
         (sc) =>
@@ -464,11 +507,11 @@ export function matchMedicinesFromSpeech(rawText, medicines) {
   });
 }
 
-/**
- * Builds a noise-free medical summary string:
- * English medicine name(s) + Marathi dosage/frequency/timing/duration/fee.
- */
-export function formatCleanMedicalSummary(matchedMedicines, parsed) {
+export function formatCleanMedicalSummary(
+  matchedMedicines,
+  parsed,
+  langMode = 'mr'
+) {
   const parts = [];
   if (matchedMedicines.length > 0) {
     parts.push(matchedMedicines[0].name);
@@ -478,7 +521,11 @@ export function formatCleanMedicalSummary(matchedMedicines, parsed) {
   if (parsed.timing) parts.push(parsed.timing);
   if (parsed.duration) parts.push(parsed.duration);
   if (parsed.consultationFees) {
-    parts.push(`फी: ₹${toMarathiDigits(parsed.consultationFees)}`);
+    parts.push(
+      langMode === 'en'
+        ? `Fee: ₹${parsed.consultationFees}`
+        : `फी: ₹${toMarathiDigits(parsed.consultationFees)}`
+    );
   }
   return parts.join(' • ');
 }

@@ -54,14 +54,14 @@ export default function InvestigationPrintModal({
               <Building2 className="h-8 w-8" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
-                MAGAR HOSPITAL
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+                मगर अॅक्सिडेंट आणि डोळ्यांचे हॉस्पिटल
               </h2>
               <p className="text-xs font-semibold text-blue-700 uppercase">
                 Pathology &amp; Diagnostic Investigation Slip
               </p>
               <p className="text-xs text-slate-500">
-                Pune, Maharashtra • Ph: +91 20 2550 1100
+                कालठण रोड, इंदापूर, जि. पुणे ४१३१०६ • मो. नं. ९४०५८७५४०४
               </p>
             </div>
           </div>

@@ -12,7 +12,7 @@
     outline-offset: 2px;
   }
 
-  /* Native modal dialog scroll containment (from modern-web-guidance dialog) */
+  /* Native modal dialog scroll containment */
   dialog:modal {
     overscroll-behavior: contain;
   }
@@ -25,35 +25,32 @@
   }
 }
 
-/* Responsive table wrapper */
 .table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
 }
 
-/* Print styles for Prescription & Investigation Preview */
+/* Single-page A4 print styles without browser URL headers/footers */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
   html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
-  body:has(dialog[open]) {
-    height: 100vh !important;
-    overflow: hidden !important;
-  }
-
-  body:has(dialog[open]) * {
-    visibility: hidden;
-  }
-
-  body:has(dialog[open]) .print-area,
-  body:has(dialog[open]) .print-area * {
-    visibility: visible;
+  body:has(dialog[open]) > *:not(dialog[open]) {
+    display: none !important;
   }
 
   .no-print {
@@ -65,11 +62,11 @@
   }
 
   dialog[open] {
-    position: fixed !important;
-    inset: 0 !important;
+    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
@@ -83,20 +80,16 @@
   }
 
   .print-area {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 10mm 12mm !important;
     width: 100% !important;
     max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
     background: #ffffff !important;
-  }
-
-  @page {
-    size: A4;
-    margin: 12mm;
+    page-break-inside: avoid;
   }
 }

@@ -309,8 +309,13 @@ export function HospitalProvider({ children }) {
 
   const registerPatient = async (data) => {
     if (!supabase) return null;
-    const nextNum = 1001 + patients.length + Math.floor(Math.random() * 90);
-    const id = `MH-${new Date().getFullYear()}-${nextNum}`;
+    const year = new Date().getFullYear();
+    const maxSeq = patients.reduce((max, p) => {
+      const m = String(p.id || '').match(/-(\d+)$/);
+      const num = m ? Number(m[1]) : 0;
+      return num > max && num < 1000 ? num : max;
+    }, 0);
+    const id = `MH-${year}-${String(maxSeq + 1).padStart(3, '0')}`;
     const fullName = [data.firstName, data.middleName, data.surname]
       .filter(Boolean)
       .join(' ')

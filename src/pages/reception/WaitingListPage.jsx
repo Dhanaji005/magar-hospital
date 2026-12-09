@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Clock, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, Clock, Search, Trash2 } from 'lucide-react';
 import { useHospital } from '../../context/HospitalContext';
 import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function WaitingListPage() {
-  const { waitingList, updateWaitingStatus, removeFromWaitingList } =
-    useHospital();
+  const {
+    waitingList,
+    payments,
+    updateWaitingStatus,
+    removeFromWaitingList,
+    updatePayment,
+  } = useHospital();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [modeByPatient, setModeByPatient] = useState({});
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const filtered = useMemo(() => {
@@ -87,63 +93,119 @@ export default function WaitingListPage() {
                 <tr>
                   <th className="px-4 py-3">Token Number</th>
                   <th className="px-4 py-3">Patient Name</th>
-                  <th className="px-4 py-3">Age</th>
-                  <th className="px-4 py-3">Sex</th>
-                  <th className="px-4 py-3">Registration Time</th>
+                  <th className="px-4 py-3">Age / Sex</th>
+                  <th className="px-4 py-3">Reg. Time</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Payment Mode</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3">
-                      <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-bold text-blue-700">
-                        {item.tokenNumber}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">
-                        {item.patientName}
-                      </p>
-                      <p className="text-xs text-slate-500">{item.patientId}</p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {item.age} yrs
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">{item.sex}</td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {item.registrationTime}
-                    </td>
-                    <td className="px-4 py-3">
-                      <select
-                        aria-label={`Status for ${item.patientName}`}
-                        value={item.status}
-                        onChange={(e) =>
-                          updateWaitingStatus(item.id, e.target.value)
-                        }
-                        className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                          item.status === 'Waiting'
-                            ? 'border-amber-200 bg-amber-50 text-amber-800'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        }`}
-                      >
-                        <option value="Waiting">Waiting</option>
-                        <option value="Completed">Completed</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(item)}
-                        aria-label={`Remove ${item.patientName} from waiting list`}
-                        className="rounded-lg border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((item) => {
+                  const latestPayment = payments.find(
+                    (p) => p.patientId === item.patientId
+                  );
+                  const chosenMode =
+                    modeByPatient[item.patientId] ||
+                    latestPayment?.paymentMode ||
+                    'Cash';
+
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-bold text-blue-700">
+                          {item.tokenNumber}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-900">
+                          {item.patientName}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {item.patientId}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {item.age} yrs / {item.sex}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {item.registrationTime}
+                      </td>
+                      <td className="px-4 py-3">
+                        <select
+                          aria-label={`Status for ${item.patientName}`}
+                          value={item.status}
+                          onChange={(e) =>
+                            updateWaitingStatus(item.id, e.target.value)
+                          }
+                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                            item.status === 'Waiting'
+                              ? 'border-amber-200 bg-amber-50 text-amber-800'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          }`}
+                        >
+                          <option value="Waiting">Waiting</option>
+                          <option value="Completed">Completed</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3">
+                        {!latestPayment ? (
+                          <span className="text-xs text-slate-400">
+                            No fee yet
+                          </span>
+                        ) : latestPayment.status === 'Paid' ? (
+                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                            Paid ({latestPayment.paymentMode})
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              aria-label={`Payment mode for ${item.patientName}`}
+                              value={chosenMode}
+                              onChange={(e) =>
+                                setModeByPatient((prev) => ({
+                                  ...prev,
+                                  [item.patientId]: e.target.value,
+                                }))
+                              }
+                              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium"
+                            >
+                              <option value="Cash">Cash</option>
+                              <option value="UPI">UPI</option>
+                              <option value="Card">Card</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updatePayment(latestPayment.id, {
+                                  paymentMode: chosenMode,
+                                  status: 'Paid',
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                            >
+                              <CheckCircle2
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              Collect
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          aria-label={`Remove ${item.patientName} from waiting list`}
+                          className="rounded-lg border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -86,13 +86,21 @@ Deno.serve(async (req) => {
     groqForm.append('file', audioFile, 'dictation.webm');
     groqForm.append('model', 'whisper-large-v3');
     groqForm.append('temperature', '0');
-    if (language === 'en' || language === 'mr') {
-      groqForm.append('language', language);
+    if (language === 'en') {
+      groqForm.append('language', 'en');
+    } else if (language === 'mr') {
+      groqForm.append('language', 'mr');
     }
-    const promptText = medicineHints
-      ? `Hospital prescription in Marathi and English. Medicines: ${medicineHints}. Instructions: १ गोळी, २ गोळ्या, ४ गोळ्या, सकाळ-संध्याकाळ, जेवणानंतर, जेवणापूर्वी, दिवस, फी रुपये.`
-      : 'Hospital prescription in Marathi and English. Instructions: १ गोळी, २ गोळ्या, सकाळ-संध्याकाळ, जेवणानंतर, दिवस, फी रुपये.';
-    groqForm.append('prompt', promptText);
+
+    const baseEnPrompt =
+      'Indian hospital prescription dictation in English. Common terms: 1 tablet, 2 tablets, 4 tablets, half tablet, once daily, twice daily, thrice daily, before food, after food, with food, 3 days, 5 days, 7 days, fee 100, fee 500.';
+    const baseMrPrompt =
+      'Indian hospital prescription dictation in Marathi and English. Common terms: १ गोळी, २ गोळ्या, ४ गोळ्या, अर्धी गोळी, सकाळ संध्याकाळ, जेवणानंतर, जेवणापूर्वी, ५ दिवस, फी १००, ५०० रुपये.';
+    const medPart = medicineHints ? ` Medicines: ${medicineHints}.` : '';
+    groqForm.append(
+      'prompt',
+      `${language === 'en' ? baseEnPrompt : baseMrPrompt}${medPart}`
+    );
 
     const groqRes = await fetch(
       'https://api.groq.com/openai/v1/audio/transcriptions',

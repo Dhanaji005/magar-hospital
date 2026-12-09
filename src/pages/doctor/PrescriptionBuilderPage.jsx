@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -48,9 +48,28 @@ export default function PrescriptionBuilderPage() {
   );
 
   // Searchable medicine dropdown state (Medicine names remain in English)
+  const medDropdownRef = useRef(null);
+  const [voiceLang, setVoiceLang] = useState('mr');
   const [medSearch, setMedSearch] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [medForm, setMedForm] = useState(() => getDefaultMedItem());
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (medDropdownRef.current && !medDropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const [rxMedicines, setRxMedicines] = useState([]);
   const [investigation, setInvestigation] = useState('');
@@ -58,6 +77,7 @@ export default function PrescriptionBuilderPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [printingRx, setPrintingRx] = useState(null);
   const [confirmedRx, setConfirmedRx] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
   const filteredMedicines = useMemo(() => {
@@ -168,7 +188,8 @@ export default function PrescriptionBuilderPage() {
   };
 
   const handleConfirmPrescription = async () => {
-    if (!validateBeforeSave()) return null;
+    if (isSubmitting || !validateBeforeSave()) return null;
+    setIsSubmitting(true);
     try {
       const saved = await confirmPrescription({
         patient: selectedPatient,
@@ -189,6 +210,8 @@ export default function PrescriptionBuilderPage() {
     } catch (err) {
       setFormError(err.message || 'Failed to confirm prescription.');
       return null;
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -204,59 +227,105 @@ export default function PrescriptionBuilderPage() {
     });
   };
 
-  const dosageOptions = [
-    'अर्धी गोळी',
-    '१ गोळी',
-    '२ गोळ्या',
-    '३ गोळ्या',
-    '४ गोळ्या',
-    '५ गोळ्या',
-    '६ गोळ्या',
-    '७ गोळ्या',
-    '८ गोळ्या',
-    '९ गोळ्या',
-    '१० गोळ्या',
-    '५ ml',
-    '१० ml',
-    '१ चमचा',
-    '२ चमचे',
-  ];
+  const dosageOptions =
+    voiceLang === 'en'
+      ? [
+          '1/2 Tablet',
+          '1 Tablet',
+          '2 Tablets',
+          '3 Tablets',
+          '4 Tablets',
+          '5 Tablets',
+          '5 ml',
+          '10 ml',
+          '1 Spoon',
+          '2 Spoons',
+        ]
+      : [
+          'अर्धी गोळी',
+          '१ गोळी',
+          '२ गोळ्या',
+          '३ गोळ्या',
+          '४ गोळ्या',
+          '५ गोळ्या',
+          '६ गोळ्या',
+          '७ गोळ्या',
+          '८ गोळ्या',
+          '९ गोळ्या',
+          '१० गोळ्या',
+          '५ ml',
+          '१० ml',
+          '१ चमचा',
+          '२ चमचे',
+        ];
 
-  const frequencyOptions = [
-    'सकाळी १ वेळा (1-0-0)',
-    'सकाळ-संध्याकाळ (1-0-1)',
-    'सकाळ-दुपार-संध्याकाळ (1-1-1)',
-    'रात्री १ वेळा (0-0-1)',
-    'दुपारी १ वेळा (0-1-0)',
-    'सकाळ-रात्र (1-0-1)',
-    'दर ६ तासांनी',
-    'दर ८ तासांनी',
-    'गरज पडल्यास (SOS)',
-  ];
+  const frequencyOptions =
+    voiceLang === 'en'
+      ? [
+          '1-0-0 (Once daily)',
+          '1-0-1 (Twice daily)',
+          '1-1-1 (Thrice daily)',
+          '0-0-1 (At night)',
+          '0-1-0 (Afternoon)',
+          'Every 6 hours',
+          'Every 8 hours',
+          'SOS (As needed)',
+        ]
+      : [
+          'सकाळी १ वेळा (1-0-0)',
+          'सकाळ-संध्याकाळ (1-0-1)',
+          'सकाळ-दुपार-संध्याकाळ (1-1-1)',
+          'रात्री १ वेळा (0-0-1)',
+          'दुपारी १ वेळा (0-1-0)',
+          'सकाळ-रात्र (1-0-1)',
+          'दर ६ तासांनी',
+          'दर ८ तासांनी',
+          'गरज पडल्यास (SOS)',
+        ];
 
-  const timingOptions = [
-    'जेवणानंतर',
-    'जेवणापूर्वी',
-    'जेवणासोबत',
-    'उपाशीपोटी',
-    'झोपण्यापूर्वी',
-  ];
+  const timingOptions =
+    voiceLang === 'en'
+      ? ['After Food', 'Before Food', 'With Food', 'Empty Stomach', 'Before Sleep']
+      : [
+          'जेवणानंतर',
+          'जेवणापूर्वी',
+          'जेवणासोबत',
+          'उपाशीपोटी',
+          'झोपण्यापूर्वी',
+        ];
 
-  const durationOptions = [
-    '१ दिवस',
-    '२ दिवस',
-    '३ दिवस',
-    '४ दिवस',
-    '५ दिवस',
-    '७ दिवस',
-    '१० दिवस',
-    '१५ दिवस',
-    '२१ दिवस',
-    '३० दिवस',
-    '१ आठवडा',
-    '२ आठवडे',
-    '१ महिना',
-  ];
+  const durationOptions =
+    voiceLang === 'en'
+      ? [
+          '1 Day',
+          '2 Days',
+          '3 Days',
+          '4 Days',
+          '5 Days',
+          '7 Days',
+          '10 Days',
+          '15 Days',
+          '21 Days',
+          '30 Days',
+          '1 Week',
+          '2 Weeks',
+          '1 Month',
+        ]
+      : [
+          '१ दिवस',
+          '२ दिवस',
+          '३ दिवस',
+          '४ दिवस',
+          '५ दिवस',
+          '७ दिवस',
+          '१० दिवस',
+          '१५ दिवस',
+          '२१ दिवस',
+          '३० दिवस',
+          '१ आठवडा',
+          '२ आठवडे',
+          '१ महिना',
+        ];
 
   const investigationOptions = [
     'CBC',
@@ -402,8 +471,16 @@ export default function PrescriptionBuilderPage() {
         </div>
       </section>
 
-      {/* Voice Dictation (English Tablet Name + Marathi Instructions, noise-filtered) */}
+      {/* Voice Dictation (English Tablet Name + Marathi/English Instructions) */}
       <SpeechInputPanel
+        voiceLang={voiceLang}
+        onVoiceLangChange={(nextLang) => {
+          setVoiceLang(nextLang);
+          setMedForm((prev) => ({
+            ...getDefaultMedItem(),
+            medicineName: prev.medicineName,
+          }));
+        }}
         medicines={medicines}
         onSelectMatchedMedicine={handlePickMedicine}
         onApplyParsedFields={handleApplyParsedFields}
@@ -433,7 +510,7 @@ export default function PrescriptionBuilderPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
           {/* Searchable Medicine Dropdown (English) */}
-          <div className="relative lg:col-span-2">
+          <div ref={medDropdownRef} className="relative lg:col-span-2">
             <label
               htmlFor="rx-medicine-search"
               className="mb-1 block text-xs font-semibold text-slate-700"
@@ -736,20 +813,22 @@ export default function PrescriptionBuilderPage() {
 
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={handleConfirmPrescription}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:bg-slate-300"
           >
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            Confirm Prescription
+            {isSubmitting ? 'Saving...' : 'Confirm Prescription'}
           </button>
 
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={handleSaveAndPrint}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:bg-slate-300"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
-            Save &amp; Print
+            {isSubmitting ? 'Saving...' : 'Save & Print'}
           </button>
         </div>
       </section>

@@ -20,6 +20,31 @@ export default function DoctorOverview() {
     (w) => w.status === 'Completed'
   ).length;
 
+  // Group payments: 1 row per patient
+  const groupedPayments = (() => {
+    const map = new Map();
+    for (const pay of payments) {
+      const key = pay.patientId || pay.patientName;
+      if (!map.has(key)) {
+        map.set(key, {
+          patientId: pay.patientId,
+          patientName: pay.patientName,
+          latestRxId: pay.prescriptionId,
+          totalFees: 0,
+          pendingCount: 0,
+          latestMode: pay.paymentMode,
+          latestStatus: pay.status,
+          visitCount: 0,
+        });
+      }
+      const g = map.get(key);
+      g.visitCount += 1;
+      g.totalFees += Number(pay.consultationFees || 0);
+      if (pay.status !== 'Paid') g.pendingCount += 1;
+    }
+    return Array.from(map.values()).slice(0, 6);
+  })();
+
   const openBuilderFor = (entry) => {
     navigate('/doctor/prescription-builder', {
       state: { patientId: entry.patientId, waitingId: entry.id },
@@ -159,36 +184,46 @@ export default function DoctorOverview() {
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
                 <tr>
                   <th className="px-4 py-2.5">Patient Name</th>
-                  <th className="px-4 py-2.5">Rx ID</th>
-                  <th className="px-4 py-2.5">Fees</th>
+                  <th className="px-4 py-2.5">Latest Rx</th>
+                  <th className="px-4 py-2.5">Visits</th>
+                  <th className="px-4 py-2.5">Total Fees</th>
                   <th className="px-4 py-2.5">Payment Mode</th>
                   <th className="px-4 py-2.5">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {payments.slice(0, 6).map((pay) => (
-                  <tr key={pay.id}>
+                {groupedPayments.map((pay) => (
+                  <tr
+                    key={pay.patientId || pay.patientName}
+                    onClick={() => navigate('/doctor/prescriptions')}
+                    className="cursor-pointer hover:bg-slate-50/70"
+                  >
                     <td className="px-4 py-2.5 font-semibold text-slate-900">
                       {pay.patientName}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-xs text-blue-700">
-                      {pay.prescriptionId}
+                      {pay.latestRxId}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-600">
+                      {pay.visitCount}
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-slate-900">
-                      ₹ {Number(pay.consultationFees || 0).toFixed(0)}
+                      ₹ {pay.totalFees.toFixed(0)}
                     </td>
                     <td className="px-4 py-2.5 text-slate-700">
-                      {pay.status === 'Paid' ? pay.paymentMode : '—'}
+                      {pay.pendingCount === 0 ? pay.latestMode : '—'}
                     </td>
                     <td className="px-4 py-2.5">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          pay.status === 'Paid'
+                          pay.pendingCount === 0
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-amber-50 text-amber-700'
                         }`}
                       >
-                        {pay.status}
+                        {pay.pendingCount === 0
+                          ? 'Paid'
+                          : `Pending (${pay.pendingCount})`}
                       </span>
                     </td>
                   </tr>

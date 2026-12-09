@@ -17,6 +17,8 @@ import {
 import { supabase } from '../lib/supabase';
 
 export default function SpeechInputPanel({
+  voiceLang,
+  onVoiceLangChange,
   medicines,
   onSelectMatchedMedicine,
   onApplyParsedFields,
@@ -45,7 +47,6 @@ export default function SpeechInputPanel({
 
   // 'groq' (Server-side Groq Whisper via Supabase Edge Function) | 'browser' (Web Speech API)
   const [engine, setEngine] = useState(hasMediaRecorder ? 'groq' : 'browser');
-  const [voiceLang, setVoiceLang] = useState('mr');
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [finalText, setFinalText] = useState('');
@@ -94,13 +95,13 @@ export default function SpeechInputPanel({
   );
 
   const parsedFields = useMemo(
-    () => parsePrescriptionSpeech(activeInputText),
-    [activeInputText]
+    () => parsePrescriptionSpeech(activeInputText, voiceLang),
+    [activeInputText, voiceLang]
   );
 
   const cleanSummary = useMemo(
-    () => formatCleanMedicalSummary(matchedMedicines, parsedFields),
-    [matchedMedicines, parsedFields]
+    () => formatCleanMedicalSummary(matchedMedicines, parsedFields, voiceLang),
+    [matchedMedicines, parsedFields, voiceLang]
   );
 
   useEffect(() => {
@@ -387,7 +388,7 @@ export default function SpeechInputPanel({
             <button
               type="button"
               disabled={isListening || isTranscribing}
-              onClick={() => setVoiceLang('mr')}
+              onClick={() => onVoiceLangChange('mr')}
               className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 voiceLang === 'mr'
                   ? 'bg-blue-600 text-white'
@@ -399,7 +400,7 @@ export default function SpeechInputPanel({
             <button
               type="button"
               disabled={isListening || isTranscribing}
-              onClick={() => setVoiceLang('en')}
+              onClick={() => onVoiceLangChange('en')}
               className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 voiceLang === 'en'
                   ? 'bg-blue-600 text-white'
@@ -494,7 +495,9 @@ export default function SpeechInputPanel({
           htmlFor="dictation-text"
           className="mb-1 block text-xs font-medium text-slate-700"
         >
-          Captured Prescription (Medicine: English • Instructions: मराठी)
+          {voiceLang === 'en'
+            ? 'Captured Prescription (English)'
+            : 'Captured Prescription (Medicine: English • Instructions: मराठी)'}
         </label>
         <textarea
           id="dictation-text"
@@ -504,7 +507,11 @@ export default function SpeechInputPanel({
             setIsManualMode(true);
             setManualText(e.target.value);
           }}
-          placeholder="उदा. Paracetamol १ गोळी सकाळ-संध्याकाळ जेवणानंतर ५ दिवस फी १००..."
+          placeholder={
+            voiceLang === 'en'
+              ? 'e.g. Paracetamol 1 Tablet twice daily after food 5 days fee 100...'
+              : 'उदा. Paracetamol १ गोळी सकाळ-संध्याकाळ जेवणानंतर ५ दिवस फी १००...'
+          }
           className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400"
         />
       </div>

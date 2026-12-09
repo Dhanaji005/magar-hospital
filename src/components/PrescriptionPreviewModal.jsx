@@ -59,160 +59,202 @@ export default function PrescriptionPreviewModal({
         </button>
       </div>
 
-      {/* Printable A4 Prescription Sheet */}
-      <div className="print-area max-h-[75vh] overflow-y-auto p-6 sm:p-8 print:max-h-none print:overflow-visible">
-        {/* Hospital Header */}
-        <div className="flex flex-col justify-between gap-4 border-b-2 border-blue-700 pb-5 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-700">
-              <Building2 className="h-8 w-8" aria-hidden="true" />
+      {/* Printable Single-Page A4 Letterhead Parchi */}
+      <div className="print-area max-h-[75vh] overflow-y-auto p-6 print:max-h-none print:overflow-visible print:p-0">
+        {/* Top Letterhead Header */}
+        <div className="flex items-center justify-between gap-3 border-b-2 border-blue-800 pb-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-700">
+              <Building2 className="h-7 w-7" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
-                MAGAR HOSPITAL
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                मगर अॅक्सिडेंट आणि डोळ्यांचे हॉस्पिटल
               </h2>
-              <p className="text-xs font-medium text-blue-700">
-                Multi-Specialty Outpatient &amp; General Care Center
+              <p className="text-xs font-medium text-slate-700">
+                कालठण रोड, इंदापूर, जि. पुणे ४१३१०६ • मो. नं. ९४०५८७५४०४
               </p>
-              <p className="text-xs text-slate-500">
-                Pune, Maharashtra • Ph: +91 20 2550 1100
+              <p className="text-[11px] text-blue-700">
+                Email: magarhospitalindapur@gmail.com
               </p>
             </div>
           </div>
 
-          <div className="text-left sm:text-right">
-            <p className="text-sm font-bold text-slate-900">
-              {prescription.doctorName || 'Dr. Rajesh Magar'}
-            </p>
-            <p className="text-xs text-slate-600">
-              MD (General Medicine) • Reg. MH-40921
-            </p>
-            <p className="mt-1 text-xs font-medium text-slate-700">
+          <div className="text-right text-xs">
+            <p className="font-semibold text-slate-800">
               Date: {prescription.date}
             </p>
             {prescription.id && (
-              <p className="text-xs font-semibold text-blue-700">
-                Rx ID: {prescription.id}
+              <p className="font-mono font-bold text-blue-700">
+                {prescription.id}
               </p>
             )}
           </div>
         </div>
 
-        {/* Patient Details */}
-        <div className="mt-5 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-sm sm:grid-cols-4">
-          <div>
-            <p className="text-xs font-medium text-slate-500">Patient Name</p>
-            <p className="font-semibold text-slate-900">
-              {prescription.patientName}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Patient ID</p>
-            <p className="font-semibold text-slate-900">
-              {prescription.patientId}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Age / Sex</p>
-            <p className="font-semibold text-slate-900">
-              {prescription.age} yrs / {prescription.sex}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Mobile</p>
-            <p className="font-semibold text-slate-900">
-              {prescription.mobile || '—'}
-            </p>
-          </div>
-        </div>
-
-        {/* Rx Section */}
-        <div className="mt-6">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="text-2xl font-serif font-bold text-blue-700">
-              ℞
-            </span>
-            <h3 className="text-sm font-bold tracking-wider text-slate-700 uppercase">
-              Prescribed Medicines
-            </h3>
-          </div>
-
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-slate-100 text-xs font-semibold text-slate-700 uppercase">
-                <tr>
-                  <th className="px-4 py-2.5">#</th>
-                  <th className="px-4 py-2.5">Medicine Name</th>
-                  <th className="px-4 py-2.5">Dosage</th>
-                  <th className="px-4 py-2.5">Frequency</th>
-                  <th className="px-4 py-2.5">Timing</th>
-                  <th className="px-4 py-2.5">Duration</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 bg-white">
-                {prescription.medicines.map((med, index) => (
-                  <tr key={`${med.medicineName}-${index}`}>
-                    <td className="px-4 py-3 text-slate-500">{index + 1}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {med.medicineName}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">{med.dosage}</td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {med.frequency}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">{med.timing}</td>
-                    <td className="px-4 py-3 text-slate-700">{med.duration}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Investigation & Fees */}
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-slate-200 p-4">
-            <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              Investigation / Advice
-            </p>
-            <p className="mt-1.5 text-sm text-slate-800">
-              {prescription.investigation || 'None specified'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-200 p-4">
-            <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              Consultation Fees &amp; Payment
-            </p>
-            <div className="mt-1.5 flex items-center justify-between gap-2">
-              <p className="text-lg font-bold text-slate-900">
-                ₹ {Number(prescription.consultationFees || 0).toFixed(2)}
-              </p>
-              {linkedPayment && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    linkedPayment.status === 'Paid'
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-amber-50 text-amber-700'
-                  }`}
-                >
-                  {linkedPayment.status === 'Paid'
-                    ? `Paid (${linkedPayment.paymentMode})`
-                    : 'Pending'}
-                </span>
-              )}
+        {/* Two-column Letterhead Body: Doctors & Timings on Left | Patient & Rx on Right */}
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12 print:grid-cols-12">
+          {/* Left Letterhead Column */}
+          <aside className="space-y-3 border-b border-slate-200 pb-3 text-[11px] leading-snug text-slate-700 sm:col-span-4 sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0 print:col-span-4 print:border-r print:border-b-0 print:pr-3">
+            <div>
+              <p className="text-xs font-bold text-slate-900">डॉ. समीर मगर</p>
+              <p>एम.बी.बी.एस., डी. ऑर्थो.</p>
+              <p>कन्सल्टंट ऑर्थोपेडिक अँड ट्रॉमा सर्जन</p>
+              <p className="text-slate-500">रजि. नं. ८७३८५</p>
             </div>
-          </div>
-        </div>
 
-        {/* Signature Footer */}
-        <div className="mt-10 flex items-end justify-between border-t border-slate-200 pt-5 text-xs text-slate-500">
-          <p>Magar Hospital • Get Well Soon</p>
-          <div className="text-right">
-            <div className="mb-1 h-8 w-36 border-b border-slate-400" />
-            <p className="font-semibold text-slate-700">
-              {prescription.doctorName || 'Dr. Rajesh Magar'}
-            </p>
-            <p>Authorized Signature</p>
+            <div className="border-t border-slate-200 pt-2">
+              <p className="text-xs font-bold text-slate-900">डॉ. गीता मगर</p>
+              <p>एम.बी.बी.एस., डी.ओ.एम.एस.</p>
+              <p>नेत्रतज्ज्ञ</p>
+              <p className="text-slate-500">रजि. नं. २०००/०८/२९२७</p>
+            </div>
+
+            <div className="border-t border-slate-200 pt-2">
+              <p className="font-bold text-slate-900">विभाग व सेवा:</p>
+              <p>• अस्थिरोग व ट्रॉमा विभाग</p>
+              <p>• नेत्ररोग व शस्त्रक्रिया विभाग</p>
+              <p>• डिजिटल एक्स-रे, सी-आर्म, OCT</p>
+            </div>
+
+            <div className="rounded-lg bg-slate-50 p-2 text-[11px] text-slate-800">
+              <p className="font-bold text-red-700">दर शनिवारी दवाखाना बंद राहील</p>
+              <p className="mt-0.5 font-semibold">वेळ:</p>
+              <p>सकाळी १० ते ३</p>
+              <p>सायंकाळी ५ ते ७.३० पर्यंत</p>
+            </div>
+          </aside>
+
+          {/* Right Prescription Content */}
+          <div className="sm:col-span-8 print:col-span-8">
+            {/* Patient Details */}
+            <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs sm:grid-cols-4">
+              <div>
+                <p className="text-[10px] font-medium text-slate-500">Patient</p>
+                <p className="font-bold text-slate-900">
+                  {prescription.patientName}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-medium text-slate-500">ID</p>
+                <p className="font-mono font-semibold text-slate-900">
+                  {prescription.patientId}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-medium text-slate-500">
+                  Age / Sex
+                </p>
+                <p className="font-semibold text-slate-900">
+                  {prescription.age}y / {prescription.sex}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-medium text-slate-500">Mobile</p>
+                <p className="font-semibold text-slate-900">
+                  {prescription.mobile || '—'}
+                </p>
+              </div>
+            </div>
+
+            {/* Rx Medicines List */}
+            <div className="mt-4">
+              <div className="mb-2 flex items-center gap-1.5">
+                <span className="font-serif text-xl font-bold text-blue-700">
+                  ℞
+                </span>
+                <h3 className="text-xs font-bold tracking-wider text-slate-700 uppercase">
+                  Prescribed Medicines
+                </h3>
+              </div>
+
+              <div className="rounded-lg border border-slate-200">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="bg-slate-100 text-[11px] font-semibold text-slate-700 uppercase">
+                    <tr>
+                      <th className="px-2.5 py-2">#</th>
+                      <th className="px-2.5 py-2">Medicine</th>
+                      <th className="px-2.5 py-2">Qty / Dose</th>
+                      <th className="px-2.5 py-2">Frequency</th>
+                      <th className="px-2.5 py-2">Timing</th>
+                      <th className="px-2.5 py-2">Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white">
+                    {prescription.medicines.map((med, index) => (
+                      <tr key={`${med.medicineName}-${index}`}>
+                        <td className="px-2.5 py-2 text-slate-500">
+                          {index + 1}
+                        </td>
+                        <td className="px-2.5 py-2 font-semibold text-slate-900">
+                          {med.medicineName}
+                        </td>
+                        <td className="px-2.5 py-2 text-slate-700">
+                          {med.dosage}
+                        </td>
+                        <td className="px-2.5 py-2 text-slate-700">
+                          {med.frequency}
+                        </td>
+                        <td className="px-2.5 py-2 text-slate-700">
+                          {med.timing}
+                        </td>
+                        <td className="px-2.5 py-2 text-slate-700">
+                          {med.duration}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Investigation & Fees */}
+            <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-lg border border-slate-200 p-2.5">
+                <p className="text-[10px] font-semibold text-slate-500 uppercase">
+                  Investigation / Advice
+                </p>
+                <p className="mt-1 font-medium text-slate-800">
+                  {prescription.investigation || 'None'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 p-2.5">
+                <p className="text-[10px] font-semibold text-slate-500 uppercase">
+                  Consultation Fees
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-slate-900">
+                    ₹ {Number(prescription.consultationFees || 0).toFixed(2)}
+                  </p>
+                  {linkedPayment && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        linkedPayment.status === 'Paid'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {linkedPayment.status === 'Paid'
+                        ? `Paid (${linkedPayment.paymentMode})`
+                        : 'Pending'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Signature */}
+            <div className="mt-8 flex items-end justify-end">
+              <div className="text-right text-xs">
+                <div className="mb-1 h-6 w-32 border-b border-slate-400" />
+                <p className="font-semibold text-slate-800">
+                  {prescription.doctorName || 'डॉ. समीर मगर'}
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  Authorized Signature
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

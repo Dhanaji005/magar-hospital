@@ -4,6 +4,25 @@ import { useHospital } from '../context/HospitalContext';
 import InvestigationPrintModal from '../components/InvestigationPrintModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 
+const INVESTIGATION_OPTIONS = [
+  'CBC',
+  'Blood Sugar (Fasting)',
+  'Blood Sugar (PP)',
+  'HbA1c',
+  'Lipid Profile',
+  'Thyroid Panel (TSH)',
+  'LFT',
+  'KFT',
+  'Urine Routine',
+  'X-Ray Chest',
+  'ECG',
+  'USG Abdomen',
+  'Dengue NS1 / IgM',
+  'Malaria Antigen',
+  'CRP',
+  'Widal Test',
+];
+
 export default function InvestigationsPage() {
   const {
     patients,
@@ -24,6 +43,23 @@ export default function InvestigationsPage() {
   const [printTarget, setPrintTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  const selectedTests = useMemo(
+    () =>
+      tests
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [tests]
+  );
+
+  const toggleTestOption = (testName) => {
+    const exists = selectedTests.includes(testName);
+    const next = exists
+      ? selectedTests.filter((item) => item !== testName)
+      : [...selectedTests, testName];
+    setTests(next.join(', '));
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return investigations.filter((inv) => {
@@ -38,11 +74,11 @@ export default function InvestigationsPage() {
     });
   }, [investigations, query, statusFilter]);
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     const patient = patients.find((p) => p.id === selectedPatientId);
     if (!patient || !tests.trim()) return;
-    addInvestigation({ patient, tests, notes });
+    await addInvestigation({ patient, tests, notes });
     setTests('');
     setNotes('');
     setShowAdd(false);
@@ -99,67 +135,94 @@ export default function InvestigationsPage() {
       {showAdd && (
         <form
           onSubmit={handleCreate}
-          className="grid grid-cols-1 gap-4 rounded-xl border border-blue-200 bg-blue-50/40 p-5 sm:grid-cols-3"
+          className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/40 p-5"
         >
-          <div>
-            <label
-              htmlFor="inv-patient"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Patient *
-            </label>
-            <select
-              id="inv-patient"
-              required
-              value={selectedPatientId}
-              onChange={(e) => setSelectedPatientId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">-- Select patient --</option>
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName} ({p.id})
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="inv-patient"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Patient *
+              </label>
+              <select
+                id="inv-patient"
+                required
+                value={selectedPatientId}
+                onChange={(e) => setSelectedPatientId(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">-- Select patient --</option>
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.fullName} ({p.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="inv-tests"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Tests / Investigation (Select or type) *
+              </label>
+              <input
+                id="inv-tests"
+                type="text"
+                required
+                value={tests}
+                onChange={(e) => setTests(e.target.value)}
+                placeholder="Select below or type e.g. CBC, Lipid Profile..."
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="inv-notes"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Clinical Notes
+              </label>
+              <input
+                id="inv-notes"
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Fasting sample"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
           <div>
-            <label
-              htmlFor="inv-tests"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Tests / Investigation *
-            </label>
-            <input
-              id="inv-tests"
-              type="text"
-              required
-              value={tests}
-              onChange={(e) => setTests(e.target.value)}
-              placeholder="e.g. CBC, Lipid Profile, X-Ray Chest"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            />
+            <p className="mb-1.5 text-xs font-semibold text-slate-700">
+              Quick Select Investigations:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {INVESTIGATION_OPTIONS.map((test) => {
+                const active = selectedTests.includes(test);
+                return (
+                  <button
+                    key={test}
+                    type="button"
+                    onClick={() => toggleTestOption(test)}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50'
+                    }`}
+                  >
+                    {active ? `✓ ${test}` : `+ ${test}`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="inv-notes"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Clinical Notes
-            </label>
-            <input
-              id="inv-notes"
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Fasting sample"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 sm:col-span-3">
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
