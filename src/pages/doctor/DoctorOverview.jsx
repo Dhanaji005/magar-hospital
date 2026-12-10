@@ -76,6 +76,7 @@ export default function DoctorOverview() {
           subtitle="Ready for consultation"
           icon={Clock}
           accent="amber"
+          to="/doctor/waiting-list"
         />
         <StatCard
           title="Completed Today"
@@ -83,6 +84,7 @@ export default function DoctorOverview() {
           subtitle="Consultations finished"
           icon={CheckCircle2}
           accent="emerald"
+          to="/doctor/prescriptions"
         />
         <StatCard
           title="Total Prescriptions"
@@ -90,6 +92,7 @@ export default function DoctorOverview() {
           subtitle="Confirmed & synced"
           icon={FileText}
           accent="blue"
+          to="/doctor/prescriptions"
         />
         <StatCard
           title="Medicine Database"
@@ -97,6 +100,7 @@ export default function DoctorOverview() {
           subtitle="Active medicines"
           icon={Pill}
           accent="indigo"
+          to="/doctor/medicines"
         />
       </div>
 

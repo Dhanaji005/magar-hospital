@@ -55,6 +55,7 @@ export default function ReceptionOverview() {
           subtitle="All registered records"
           icon={Users}
           accent="blue"
+          to="/reception/patients"
         />
         <StatCard
           title="Today's Patients"
@@ -62,6 +63,7 @@ export default function ReceptionOverview() {
           subtitle={`Registered on ${today}`}
           icon={UserPlus}
           accent="sky"
+          to="/reception/patients"
         />
         <StatCard
           title="Waiting Patients"
@@ -69,6 +71,7 @@ export default function ReceptionOverview() {
           subtitle="Currently in doctor queue"
           icon={Clock}
           accent="amber"
+          to="/reception/waiting-list"
         />
         <StatCard
           title="Completed Consultations"
@@ -76,6 +79,7 @@ export default function ReceptionOverview() {
           subtitle={`${prescriptions.length} total Rx issued`}
           icon={CheckCircle2}
           accent="emerald"
+          to="/reception/prescriptions"
         />
         <StatCard
           title="Today's Collection"
@@ -83,6 +87,7 @@ export default function ReceptionOverview() {
           subtitle="Paid consultation fees"
           icon={IndianRupee}
           accent="indigo"
+          to="/reception/payments"
         />
       </div>
 
