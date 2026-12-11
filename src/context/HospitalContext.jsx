@@ -6,6 +6,19 @@ import {
   useState,
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { ORTHOPEDIC_MEDICINE_CATALOG } from '../data/orthopedicMedicines';
+
+const medKey = (m) =>
+  `${(m.name || '').trim().toLowerCase()}|${(m.strength || '').trim().toLowerCase()}|${(m.form || '').trim().toLowerCase()}`;
+
+const mergeCatalogMedicines = (dbMedicines) => {
+  const seenIds = new Set(dbMedicines.map((m) => m.id));
+  const seenKeys = new Set(dbMedicines.map(medKey));
+  const unseeded = ORTHOPEDIC_MEDICINE_CATALOG.filter(
+    (item) => !seenIds.has(item.id) && !seenKeys.has(medKey(item))
+  ).map((item) => ({ ...item, isCatalogSeed: true }));
+  return [...dbMedicines, ...unseeded];
+};
 
 const formatTimeNow = () =>
   new Date().toLocaleTimeString('en-US', {
@@ -180,7 +193,11 @@ export function HospitalProvider({ children }) {
 
     if (!patientsRes.error) setPatients((patientsRes.data || []).map(mapPatient));
     if (!waitingRes.error) setWaitingList((waitingRes.data || []).map(mapWaiting));
-    if (!medicinesRes.error) setMedicines((medicinesRes.data || []).map(mapMedicine));
+    if (!medicinesRes.error) {
+      setMedicines(
+        mergeCatalogMedicines((medicinesRes.data || []).map(mapMedicine))
+      );
+    }
     if (!rxRes.error) setPrescriptions((rxRes.data || []).map(mapPrescription));
     if (!paymentsRes.error) setPayments((paymentsRes.data || []).map(mapPayment));
     if (!invRes.error) setInvestigations((invRes.data || []).map(mapInvestigation));
@@ -542,15 +559,53 @@ export function HospitalProvider({ children }) {
     }
   };
 
+  const formatMedError = (error) => {
+    if (
+      error?.message?.includes('column') ||
+      error?.message?.includes('schema cache')
+    ) {
+      return 'Database schema update required: Please run supabase/migrations/002_orthopedic_medicine_master.sql in Supabase SQL Editor.';
+    }
+    return error?.message || 'Unable to update medicine.';
+  };
+
   const approveMedicine = async (id, status) => {
     if (!supabase) return;
+    const target = medicines.find((m) => m.id === id);
+    if (target?.isCatalogSeed) {
+      const { data, error } = await supabase
+        .from('medicines')
+        .upsert(
+          {
+            id: target.id,
+            name: target.name,
+            brand_names: target.brandNames || '',
+            strength: target.strength,
+            form: target.form,
+            route: target.route || 'Oral',
+            category: target.category || 'General',
+            requires_verification: Boolean(target.requiresVerification),
+            approval_status: status,
+          },
+          { onConflict: 'id' }
+        )
+        .select()
+        .single();
+      if (error) throw new Error(formatMedError(error));
+      if (data) {
+        const mapped = mapMedicine(data);
+        setMedicines((prev) => prev.map((m) => (m.id === id ? mapped : m)));
+      }
+      return;
+    }
+
     const { data, error } = await supabase
       .from('medicines')
       .update({ approval_status: status })
       .eq('id', id)
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(formatMedError(error));
     if (data) {
       const mapped = mapMedicine(data);
       setMedicines((prev) => prev.map((m) => (m.id === id ? mapped : m)));
@@ -559,14 +614,44 @@ export function HospitalProvider({ children }) {
 
   const bulkApproveMedicines = async (ids, status = 'Approved') => {
     if (!supabase || !ids.length) return;
-    const { data, error } = await supabase
-      .from('medicines')
-      .update({ approval_status: status })
-      .in('id', ids)
-      .select();
-    if (error) throw new Error(error.message);
-    if (data) {
-      const updatedMap = new Map(data.map((row) => [row.id, mapMedicine(row)]));
+    const idSet = new Set(ids);
+    const targets = medicines.filter((m) => idSet.has(m.id));
+    const seedTargets = targets.filter((m) => m.isCatalogSeed);
+    const dbIds = targets.filter((m) => !m.isCatalogSeed).map((m) => m.id);
+
+    const updatedMap = new Map();
+
+    if (seedTargets.length) {
+      const rows = seedTargets.map((t) => ({
+        id: t.id,
+        name: t.name,
+        brand_names: t.brandNames || '',
+        strength: t.strength,
+        form: t.form,
+        route: t.route || 'Oral',
+        category: t.category || 'General',
+        requires_verification: Boolean(t.requiresVerification),
+        approval_status: status,
+      }));
+      const { data, error } = await supabase
+        .from('medicines')
+        .upsert(rows, { onConflict: 'id' })
+        .select();
+      if (error) throw new Error(formatMedError(error));
+      (data || []).forEach((row) => updatedMap.set(row.id, mapMedicine(row)));
+    }
+
+    if (dbIds.length) {
+      const { data, error } = await supabase
+        .from('medicines')
+        .update({ approval_status: status })
+        .in('id', dbIds)
+        .select();
+      if (error) throw new Error(formatMedError(error));
+      (data || []).forEach((row) => updatedMap.set(row.id, mapMedicine(row)));
+    }
+
+    if (updatedMap.size) {
       setMedicines((prev) => prev.map((m) => updatedMap.get(m.id) || m));
     }
   };

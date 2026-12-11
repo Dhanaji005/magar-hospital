@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronRight,
   Edit3,
+  FolderOpen,
   Pill,
   Plus,
   Search,
@@ -13,23 +16,9 @@ import {
 } from 'lucide-react';
 import { useHospital } from '../../context/HospitalContext';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import { ORTHOPEDIC_CATEGORIES } from '../../data/orthopedicMedicines';
 
-const MEDICINE_CATEGORIES = [
-  'Painkillers and Analgesics',
-  'Anti-inflammatory Medicines (NSAIDs)',
-  'Muscle Relaxants',
-  'Calcium Supplements',
-  'Vitamin D3 and Bone Health Supplements',
-  'Osteoporosis Medicines',
-  'Antibiotics',
-  'Emergency and Injectable Medicines',
-  'Gastric Protection Medicines',
-  'Wound Care and Antiseptics',
-  'Local Anesthetics',
-  'Anti-swelling Medicines',
-  'Post-operative Care Medicines',
-  'General',
-];
+const MEDICINE_CATEGORIES = [...ORTHOPEDIC_CATEGORIES, 'General'];
 
 const DOSAGE_FORMS = [
   'Tablet',
@@ -44,7 +33,7 @@ const DOSAGE_FORMS = [
   'Sachet',
   'Powder',
   'Spray',
-  'Drop',
+  'Drops',
 ];
 
 const ROUTES = [
@@ -111,6 +100,29 @@ export default function MedicineManagementPage() {
     };
   }, [medicines]);
 
+  const categorySummaries = useMemo(() => {
+    const map = new Map();
+    MEDICINE_CATEGORIES.forEach((cat) => {
+      map.set(cat, { category: cat, total: 0, approved: 0, pending: 0 });
+    });
+    medicines.forEach((m) => {
+      const cat = m.category || 'General';
+      if (!map.has(cat)) {
+        map.set(cat, { category: cat, total: 0, approved: 0, pending: 0 });
+      }
+      const entry = map.get(cat);
+      entry.total += 1;
+      if ((m.approvalStatus || 'Approved') === 'Approved') {
+        entry.approved += 1;
+      } else if (m.approvalStatus === 'Pending') {
+        entry.pending += 1;
+      }
+    });
+    return Array.from(map.values()).filter(
+      (c) => c.category !== 'General' || c.total > 0
+    );
+  }, [medicines]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return medicines.filter((m) => {
@@ -137,6 +149,13 @@ export default function MedicineManagementPage() {
         .map((m) => m.id),
     [filtered]
   );
+
+  const handleSelectCategory = (cat) => {
+    setCategoryFilter(cat);
+    if (cat !== 'ALL' && !editingId) {
+      setForm((prev) => ({ ...prev, category: cat }));
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -171,7 +190,13 @@ export default function MedicineManagementPage() {
       } else {
         await addMedicine(form);
       }
-      setForm(EMPTY_MED);
+      setForm({
+        ...EMPTY_MED,
+        category:
+          categoryFilter !== 'ALL'
+            ? categoryFilter
+            : EMPTY_MED.category,
+      });
     } catch (err) {
       setError(err.message || 'Unable to save medicine.');
     } finally {
@@ -196,7 +221,11 @@ export default function MedicineManagementPage() {
 
   const cancelEdit = () => {
     setEditingId(null);
-    setForm(EMPTY_MED);
+    setForm({
+      ...EMPTY_MED,
+      category:
+        categoryFilter !== 'ALL' ? categoryFilter : EMPTY_MED.category,
+    });
     setError('');
   };
 
@@ -228,12 +257,12 @@ export default function MedicineManagementPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900">
-            Orthopedic & Trauma Medicine Master
+            Orthopedic &amp; Trauma Medicine Master
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Only <span className="font-semibold text-emerald-700">Approved</span>{' '}
-            medicines are active in Prescription Builder. Pending or flagged items
-            require doctor verification before prescribing.
+            Select any category below to view its medicines. Only{' '}
+            <span className="font-semibold text-emerald-700">Approved</span>{' '}
+            medicines are active in Prescription Builder.
           </p>
         </div>
 
@@ -327,7 +356,7 @@ export default function MedicineManagementPage() {
               type="text"
               value={form.strength}
               onChange={(e) => setForm({ ...form, strength: e.target.value })}
-              placeholder="e.g. 100mg + 325mg"
+              placeholder="e.g. 100 mg + 325 mg"
               className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
             />
           </div>
@@ -426,6 +455,77 @@ export default function MedicineManagementPage() {
         </div>
       </form>
 
+      {/* Category-Wise Cards */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <FolderOpen className="w-4 h-4 text-blue-600" />
+            Medicine Categories ({categorySummaries.length})
+          </h3>
+          {categoryFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('ALL')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Show All Categories
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {categorySummaries.map((cat) => {
+            const active = categoryFilter === cat.category;
+            return (
+              <button
+                key={cat.category}
+                type="button"
+                onClick={() =>
+                  handleSelectCategory(active ? 'ALL' : cat.category)
+                }
+                className={`text-left rounded-xl border p-3.5 transition-all flex flex-col justify-between gap-2 ${
+                  active
+                    ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20 shadow-sm'
+                    : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`text-xs font-bold leading-snug ${
+                      active ? 'text-blue-900' : 'text-slate-800'
+                    }`}
+                  >
+                    {cat.category}
+                  </span>
+                  <ChevronRight
+                    className={`w-4 h-4 shrink-0 mt-0.5 transition-transform ${
+                      active ? 'rotate-90 text-blue-600' : 'text-slate-400'
+                    }`}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                    {cat.total} items
+                  </span>
+                  {cat.approved > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+                      {cat.approved} Approved
+                    </span>
+                  )}
+                  {cat.pending > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold">
+                      {cat.pending} Pending
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Search & Category / Approval Filters */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
         <div className="relative flex-1 min-w-[220px]">
@@ -443,7 +543,7 @@ export default function MedicineManagementPage() {
           <select
             aria-label="Filter by category"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onChange={(e) => handleSelectCategory(e.target.value)}
             className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
           >
             <option value="ALL">All Categories ({medicines.length})</option>
@@ -480,16 +580,33 @@ export default function MedicineManagementPage() {
         </div>
       </div>
 
-      {/* Medicine Table */}
+      {/* Medicine List Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold text-slate-800">
+            {categoryFilter === 'ALL'
+              ? `All Medicines (${filtered.length})`
+              : `${categoryFilter} — ${filtered.length} Medicine(s)`}
+          </p>
+          {categoryFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('ALL')}
+              className="text-xs font-medium text-blue-600 hover:underline"
+            >
+              View All Categories
+            </button>
+          )}
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="px-5 py-3">Generic Name & Brands</th>
+                <th className="px-5 py-3">Generic Name &amp; Brands</th>
                 <th className="px-5 py-3">Category</th>
                 <th className="px-5 py-3">Strength / Form / Route</th>
-                <th className="px-5 py-3">Status & Safety</th>
+                <th className="px-5 py-3">Status &amp; Safety</th>
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
