@@ -200,11 +200,11 @@ export default function PrescriptionPreviewModal({
         </header>
 
         {/* Two-column Body with Vertical Divider Line */}
-        <div className="mt-2.5 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-12 print:mt-3 print:flex-1 print:grid-cols-12 print:gap-3">
+        <div className="mt-2.5 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-12 print:mt-3 print:flex-1 print:grid-cols-12 print:grid-rows-[1fr] print:gap-3">
           {/* Left Letterhead Column */}
-          <aside className="flex flex-col justify-between gap-3 border-b border-slate-800 pb-3 text-[10.5px] leading-[1.35] text-slate-900 sm:col-span-4 sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0 print:col-span-4 print:h-full print:justify-between print:border-r print:border-b-0 print:border-slate-800 print:pr-3 print:pb-2 print:text-[10.5px] print:leading-[1.38]">
+          <aside className="flex flex-col justify-between gap-3 border-b border-slate-800 pb-3 text-[11.5px] leading-[1.45] text-slate-900 sm:col-span-4 sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0 print:col-span-4 print:h-full print:justify-between print:border-r print:border-b-0 print:border-slate-800 print:pr-3 print:pb-1 print:text-[11.5px] print:leading-[1.48]">
             <div>
-              <p className="text-[12px] font-extrabold text-slate-950 print:text-[11px]">
+              <p className="text-[13.5px] font-extrabold text-slate-950 print:text-[13px]">
                 डॉ. समीर मगर
               </p>
               <p className="font-medium">एम.बी.बी.एस. डी.ऑर्थो.</p>
@@ -212,8 +212,8 @@ export default function PrescriptionPreviewModal({
               <p>रजि.नं. ७९३८५ अस्थिरोग तज्ञ</p>
             </div>
 
-            <div className="pt-0.5">
-              <p className="text-[12px] font-extrabold text-slate-950 print:text-[11px]">
+            <div>
+              <p className="text-[13.5px] font-extrabold text-slate-950 print:text-[13px]">
                 डॉ. सौ. गीता मगर
               </p>
               <p className="font-medium">एम.बी.बी.एस. डी.ओ.एम.एस.</p>
@@ -221,29 +221,29 @@ export default function PrescriptionPreviewModal({
               <p>रजि.नं. २०००/०८/२९२७</p>
             </div>
 
-            <div className="pt-0.5">
-              <p className="mb-0.5 text-[11.5px] font-extrabold text-slate-950 print:text-[10.5px]">
+            <div>
+              <p className="mb-1 text-[13px] font-extrabold text-slate-950 print:text-[12.5px]">
                 अस्थिरोग विभाग
               </p>
-              <ul className="space-y-[1px]">
+              <ul className="space-y-[2.5px]">
                 {ORTHO_SERVICES.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </div>
 
-            <div className="pt-0.5">
-              <p className="mb-0.5 text-[11.5px] font-extrabold text-slate-950 print:text-[10.5px]">
+            <div>
+              <p className="mb-1 text-[13px] font-extrabold text-slate-950 print:text-[12.5px]">
                 नेत्ररोग विभाग
               </p>
-              <ul className="space-y-[1px]">
+              <ul className="space-y-[2.5px]">
                 {EYE_SERVICES.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </div>
 
-            <div className="pt-1 font-bold text-slate-950">
+            <div className="text-[12px] font-bold text-slate-950 print:text-[12px]">
               <p>दर शनिवारी दवाखाना बंद राहिल</p>
               <p className="mt-0.5">वेळ - सकाळी १० ते ३</p>
               <p>सायंकाळी ५ ते ७.३० पर्यंत</p>
