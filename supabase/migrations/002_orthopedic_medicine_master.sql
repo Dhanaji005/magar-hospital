@@ -121,5 +121,41 @@ insert into public.medicines (
 
   -- 13. Post-operative Care Medicines
   ('ortho-058', 'Enoxaparin Sodium', 'Clexane, Lonopin', '40 mg / 0.4 mL PFS', 'Injection', 'Subcutaneous', 'Post-operative Care Medicines', true, 'Pending'),
-  ('ortho-059', 'Pregabalin + Methylcobalamin', 'Maxgalin M, Gabapin M, Nurokind-PG', '75 mg + 750 mcg', 'Capsule', 'Oral', 'Post-operative Care Medicines', false, 'Pending')
+  ('ortho-059', 'Pregabalin + Methylcobalamin', 'Maxgalin M, Gabapin M, Nurokind-PG', '75 mg + 750 mcg', 'Capsule', 'Oral', 'Post-operative Care Medicines', false, 'Pending'),
+
+  -- Additional Verified Orthopedic, Trauma, Emergency & Post-Op Formulations
+  ('ortho-060', 'Ibuprofen + Paracetamol', 'Combiflam', '400 mg + 325 mg', 'Tablet', 'Oral', 'Painkillers and Analgesics', false, 'Pending'),
+  ('ortho-061', 'Tapentadol', 'Vantab, Tapaday, Aspadol', '50 mg', 'Tablet', 'Oral', 'Painkillers and Analgesics', true, 'Pending'),
+  ('ortho-062', 'Tapentadol', 'Vantab, Tapaday, Aspadol', '100 mg', 'Tablet', 'Oral', 'Painkillers and Analgesics', true, 'Pending'),
+  ('ortho-063', 'Naproxen', 'Naprosyn, Naxen', '250 mg', 'Tablet', 'Oral', 'Anti-inflammatory Medicines (NSAIDs)', false, 'Pending'),
+  ('ortho-064', 'Naproxen', 'Naprosyn, Naxen', '500 mg', 'Tablet', 'Oral', 'Anti-inflammatory Medicines (NSAIDs)', false, 'Pending'),
+  ('ortho-065', 'Diclofenac + Paracetamol', 'Voveran Plus, Reactin Plus', '50 mg + 325 mg', 'Tablet', 'Oral', 'Anti-inflammatory Medicines (NSAIDs)', false, 'Pending'),
+  ('ortho-066', 'Tolperisone Hydrochloride', 'Myotop, Tolifast, Tolkem', '150 mg', 'Tablet', 'Oral', 'Muscle Relaxants', false, 'Pending'),
+  ('ortho-067', 'Chlorzoxazone + Diclofenac + Paracetamol', 'Myospaz, Mobizox', '500 mg + 50 mg + 325 mg', 'Tablet', 'Oral', 'Muscle Relaxants', false, 'Pending'),
+  ('ortho-068', 'Calcium + Calcitriol + Zinc', 'Gemcal, Shelcal-CT', '500 mg + 0.25 mcg + 7.5 mg', 'Capsule', 'Oral', 'Calcium Supplements', false, 'Pending'),
+  ('ortho-069', 'Cissus quadrangularis (Hadjod)', 'Ciss Q, Hadjod', '500 mg', 'Tablet', 'Oral', 'Vitamin D3 and Bone Health Supplements', false, 'Pending'),
+  ('ortho-070', 'Methylcobalamin (Vitamin B12)', 'Nurokind OD, Methycobal', '1500 mcg', 'Tablet', 'Oral', 'Vitamin D3 and Bone Health Supplements', false, 'Pending'),
+  ('ortho-071', 'Risedronate Sodium', 'Risofos 35, Risedron', '35 mg', 'Tablet', 'Oral', 'Osteoporosis Medicines', false, 'Pending'),
+  ('ortho-072', 'Denosumab', 'Prolia, Olimab, Denub', '60 mg / 1 mL PFS', 'Injection', 'Subcutaneous', 'Osteoporosis Medicines', true, 'Pending'),
+  ('ortho-073', 'Piperacillin + Tazobactam', 'Piptaz, Tazobact, Pipzo', '4.5 g', 'Injection', 'IV', 'Antibiotics', true, 'Pending'),
+  ('ortho-074', 'Teicoplanin', 'Targocid, Teicoplan', '400 mg', 'Injection', 'IV/IM', 'Antibiotics', true, 'Pending'),
+  ('ortho-075', 'Amikacin Sulphate', 'Mikacin, Nkacin', '500 mg / 2 mL', 'Injection', 'IV/IM', 'Antibiotics', true, 'Pending'),
+  ('ortho-076', 'Ciprofloxacin', 'Ciplox', '500 mg', 'Tablet', 'Oral', 'Antibiotics', true, 'Pending'),
+  ('ortho-077', 'Metronidazole', 'Flagyl, Metrogyl', '400 mg', 'Tablet', 'Oral', 'Antibiotics', true, 'Pending'),
+  ('ortho-078', 'Metronidazole', 'Flagyl IV, Metrogyl IV', '500 mg / 100 mL', 'Infusion', 'IV', 'Antibiotics', true, 'Pending'),
+  ('ortho-079', 'Tetanus Immunoglobulin (Human)', 'TetGlob', '250 IU', 'Injection', 'IM', 'Emergency and Injectable Medicines', true, 'Pending'),
+  ('ortho-080', 'Tetanus Immunoglobulin (Human)', 'TetGlob', '500 IU', 'Injection', 'IM', 'Emergency and Injectable Medicines', true, 'Pending'),
+  ('ortho-081', 'Hydrocortisone Sodium Succinate', 'Efcorlin', '100 mg', 'Injection', 'IV/IM', 'Emergency and Injectable Medicines', true, 'Pending'),
+  ('ortho-082', 'Dexamethasone Sodium Phosphate', 'Dexona', '4 mg / mL (2 mL)', 'Injection', 'IV/IM', 'Emergency and Injectable Medicines', true, 'Pending'),
+  ('ortho-083', 'Rabeprazole Sodium', 'Rablet 20, Rabicip, Razo', '20 mg', 'Tablet', 'Oral', 'Gastric Protection Medicines', false, 'Pending'),
+  ('ortho-084', 'Rabeprazole + Domperidone (SR)', 'Rablet-D, Veloz-D', '20 mg + 30 mg', 'Capsule', 'Oral', 'Gastric Protection Medicines', false, 'Pending'),
+  ('ortho-085', 'Sucralfate', 'Sucrafil, Sucral', '1 g / 10 mL', 'Syrup', 'Oral', 'Gastric Protection Medicines', false, 'Pending'),
+  ('ortho-086', 'Framycetin Sulphate', 'Soframycin', '1% w/w', 'Cream', 'Topical', 'Wound Care and Antiseptics', false, 'Pending'),
+  ('ortho-087', 'Fusidic Acid', 'Fucidin', '2% w/w', 'Cream', 'Topical', 'Wound Care and Antiseptics', false, 'Pending'),
+  ('ortho-088', 'Silver Nitrate (Ionic Gel)', 'Silverex Ionic', '0.2% w/w', 'Gel', 'Topical', 'Wound Care and Antiseptics', false, 'Pending'),
+  ('ortho-089', 'Ropivacaine Hydrochloride', 'Ropin, Naropin', '0.5% (5 mg/mL)', 'Injection', 'Infiltration/Local', 'Local Anesthetics', true, 'Pending'),
+  ('ortho-090', 'Serratiopeptidase', 'Bidanzen, Seradic', '10 mg', 'Tablet', 'Oral', 'Anti-swelling Medicines', false, 'Pending'),
+  ('ortho-091', 'Rivaroxaban', 'Xarelto, Rivarox', '10 mg', 'Tablet', 'Oral', 'Post-operative Care Medicines', true, 'Pending'),
+  ('ortho-092', 'Apixaban', 'Eliquis, Apigat', '2.5 mg', 'Tablet', 'Oral', 'Post-operative Care Medicines', true, 'Pending'),
+  ('ortho-093', 'Lactulose', 'Duphalac', '10 g / 15 mL', 'Syrup', 'Oral', 'Post-operative Care Medicines', false, 'Pending')
 on conflict (id) do nothing;
