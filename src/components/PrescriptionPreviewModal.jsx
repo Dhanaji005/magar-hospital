@@ -200,9 +200,9 @@ export default function PrescriptionPreviewModal({
         </header>
 
         {/* Two-column Body with Vertical Divider Line */}
-        <div className="mt-2.5 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-12 print:grid-cols-12 print:gap-3">
+        <div className="mt-2.5 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-12 print:mt-3 print:flex-1 print:grid-cols-12 print:gap-3">
           {/* Left Letterhead Column */}
-          <aside className="space-y-2 border-b border-slate-800 pb-3 text-[10.5px] leading-[1.32] text-slate-900 sm:col-span-4 sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0 print:col-span-4 print:space-y-1.5 print:border-r print:border-b-0 print:border-slate-800 print:pr-3 print:text-[9.5px] print:leading-[1.26]">
+          <aside className="flex flex-col justify-between gap-3 border-b border-slate-800 pb-3 text-[10.5px] leading-[1.35] text-slate-900 sm:col-span-4 sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0 print:col-span-4 print:h-full print:justify-between print:border-r print:border-b-0 print:border-slate-800 print:pr-3 print:pb-2 print:text-[10.5px] print:leading-[1.38]">
             <div>
               <p className="text-[12px] font-extrabold text-slate-950 print:text-[11px]">
                 डॉ. समीर मगर
