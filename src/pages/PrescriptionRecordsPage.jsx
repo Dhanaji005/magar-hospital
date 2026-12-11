@@ -28,6 +28,11 @@ function PatientRxHistoryModal({
 }) {
   const dialogRef = useRef(null);
   const titleId = useId();
+  const [showAllOlder, setShowAllOlder] = useState(false);
+
+  useEffect(() => {
+    setShowAllOlder(false);
+  }, [patientGroup?.patientId]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -85,7 +90,10 @@ function PatientRxHistoryModal({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {patientGroup.records.map((rx) => {
+              {(showAllOlder
+                ? patientGroup.records
+                : patientGroup.records.slice(0, 1)
+              ).map((rx) => {
                 const payment = payments.find((p) => p.prescriptionId === rx.id);
                 const currentMode =
                   modeByRx[rx.id] || payment?.paymentMode || 'Cash';
@@ -172,6 +180,19 @@ function PatientRxHistoryModal({
             </tbody>
           </table>
         </div>
+        {patientGroup.records.length > 1 && (
+          <div className="mt-4 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllOlder((prev) => !prev)}
+              className="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              {showAllOlder
+                ? 'Show Latest Visit Only'
+                : `Show Older Visits (${patientGroup.records.length - 1})`}
+            </button>
+          </div>
+        )}
       </div>
     </dialog>
   );

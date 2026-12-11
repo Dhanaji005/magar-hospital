@@ -8,6 +8,7 @@ export default function PatientHistoryPage() {
   const { patients, prescriptions } = useHospital();
   const [query, setQuery] = useState('');
   const [expandedPatientId, setExpandedPatientId] = useState(null);
+  const [showOlderForId, setShowOlderForId] = useState(null);
   const [selectedRx, setSelectedRx] = useState(null);
   const navigate = useNavigate();
 
@@ -138,11 +139,33 @@ export default function PatientHistoryPage() {
 
                 {isExpanded && patientRx.length > 0 && (
                   <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
-                    <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                      Past Prescriptions ({patientRx.length})
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                        {showOlderForId === patient.id
+                          ? `All Visits (${patientRx.length})`
+                          : `Latest Visit (1 of ${patientRx.length})`}
+                      </p>
+                      {patientRx.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowOlderForId(
+                              showOlderForId === patient.id ? null : patient.id
+                            )
+                          }
+                          className="text-xs font-semibold text-blue-600 hover:underline"
+                        >
+                          {showOlderForId === patient.id
+                            ? 'Show Latest Only'
+                            : `Show Older Visits (${patientRx.length - 1})`}
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {patientRx.map((rx) => (
+                      {(showOlderForId === patient.id
+                        ? patientRx
+                        : patientRx.slice(0, 1)
+                      ).map((rx) => (
                         <div
                           key={rx.id}
                           className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"

@@ -331,6 +331,29 @@ export function HospitalProvider({ children }) {
 
   const registerPatient = async (data) => {
     if (!supabase) return null;
+    const fullName = [data.firstName, data.middleName, data.surname]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const normMobile = data.mobile.trim();
+    const normName = fullName.toLowerCase();
+
+    // Reuse existing patient ID if same mobile and name already registered
+    const existing = patients.find(
+      (p) =>
+        p.mobile.trim() === normMobile &&
+        p.fullName.trim().toLowerCase() === normName
+    );
+    if (existing) {
+      const waitRes = await addToWaitingList(existing.id);
+      return {
+        patient: existing,
+        waitingEntry: waitRes?.entry || null,
+        alreadyWaiting: Boolean(waitRes?.alreadyWaiting),
+        reusedExisting: true,
+      };
+    }
+
     const year = new Date().getFullYear();
     const maxSeq = patients.reduce((max, p) => {
       const m = String(p.id || '').match(/-(\d+)$/);
@@ -338,10 +361,6 @@ export function HospitalProvider({ children }) {
       return num > max && num < 1000 ? num : max;
     }, 0);
     const id = `MH-${year}-${String(maxSeq + 1).padStart(3, '0')}`;
-    const fullName = [data.firstName, data.middleName, data.surname]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
     const regDate = todayISO();
     const regTime = formatTimeNow();
 
