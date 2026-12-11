@@ -80,16 +80,24 @@ export default function PrescriptionBuilderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
+  const approvedMedicines = useMemo(
+    () =>
+      medicines.filter((m) => (m.approvalStatus || 'Approved') === 'Approved'),
+    [medicines]
+  );
+
   const filteredMedicines = useMemo(() => {
     const q = medSearch.trim().toLowerCase();
-    if (!q) return medicines;
-    return medicines.filter(
+    if (!q) return approvedMedicines;
+    return approvedMedicines.filter(
       (m) =>
         m.name.toLowerCase().includes(q) ||
+        (m.brandNames && m.brandNames.toLowerCase().includes(q)) ||
         m.strength.toLowerCase().includes(q) ||
-        m.form.toLowerCase().includes(q)
+        m.form.toLowerCase().includes(q) ||
+        (m.category && m.category.toLowerCase().includes(q))
     );
-  }, [medicines, medSearch]);
+  }, [approvedMedicines, medSearch]);
 
   const handlePickMedicine = (med) => {
     const label = `${med.name} (${med.strength} ${med.form})`;
@@ -481,7 +489,7 @@ export default function PrescriptionBuilderPage() {
             medicineName: prev.medicineName,
           }));
         }}
-        medicines={medicines}
+        medicines={approvedMedicines}
         onSelectMatchedMedicine={handlePickMedicine}
         onApplyParsedFields={handleApplyParsedFields}
         onClearVoiceFields={() => {

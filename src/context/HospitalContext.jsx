@@ -47,8 +47,13 @@ const mapWaiting = (row) => ({
 const mapMedicine = (row) => ({
   id: row.id,
   name: row.name,
+  brandNames: row.brand_names || '',
   strength: row.strength,
   form: row.form,
+  route: row.route || 'Oral',
+  category: row.category || 'General',
+  requiresVerification: Boolean(row.requires_verification),
+  approvalStatus: row.approval_status || 'Approved',
 });
 
 const mapPrescription = (row) => ({
@@ -491,8 +496,13 @@ export function HospitalProvider({ children }) {
     const row = {
       id: `med-${Date.now()}`,
       name: med.name.trim(),
+      brand_names: (med.brandNames || '').trim(),
       strength: med.strength.trim(),
       form: med.form,
+      route: (med.route || 'Oral').trim(),
+      category: (med.category || 'General').trim(),
+      requires_verification: Boolean(med.requiresVerification),
+      approval_status: med.approvalStatus || 'Approved',
     };
     const { data, error } = await supabase
       .from('medicines')
@@ -507,19 +517,57 @@ export function HospitalProvider({ children }) {
 
   const updateMedicine = async (id, updates) => {
     if (!supabase) return;
+    const payload = {
+      name: updates.name.trim(),
+      brand_names: (updates.brandNames || '').trim(),
+      strength: updates.strength.trim(),
+      form: updates.form,
+      route: (updates.route || 'Oral').trim(),
+      category: (updates.category || 'General').trim(),
+      requires_verification: Boolean(updates.requiresVerification),
+    };
+    if (updates.approvalStatus) {
+      payload.approval_status = updates.approvalStatus;
+    }
     const { data, error } = await supabase
       .from('medicines')
-      .update({
-        name: updates.name,
-        strength: updates.strength,
-        form: updates.form,
-      })
+      .update(payload)
       .eq('id', id)
       .select()
       .single();
-    if (!error && data) {
+    if (error) throw new Error(error.message);
+    if (data) {
       const mapped = mapMedicine(data);
       setMedicines((prev) => prev.map((m) => (m.id === id ? mapped : m)));
+    }
+  };
+
+  const approveMedicine = async (id, status) => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('medicines')
+      .update({ approval_status: status })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    if (data) {
+      const mapped = mapMedicine(data);
+      setMedicines((prev) => prev.map((m) => (m.id === id ? mapped : m)));
+    }
+  };
+
+  const bulkApproveMedicines = async (ids, status = 'Approved') => {
+    if (!supabase || !ids.length) return;
+    const { data, error } = await supabase
+      .from('medicines')
+      .update({ approval_status: status })
+      .in('id', ids)
+      .select();
+    if (error) throw new Error(error.message);
+    if (data) {
+      const updatedMap = new Map(data.map((row) => [row.id, mapMedicine(row)]));
+      setMedicines((prev) => prev.map((m) => updatedMap.get(m.id) || m));
     }
   };
 
@@ -807,6 +855,8 @@ export function HospitalProvider({ children }) {
         removeFromWaitingList,
         addMedicine,
         updateMedicine,
+        approveMedicine,
+        bulkApproveMedicines,
         deleteMedicine,
         confirmPrescription,
         deletePrescription,
